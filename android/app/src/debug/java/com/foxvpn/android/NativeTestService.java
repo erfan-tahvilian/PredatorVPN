@@ -11,7 +11,7 @@ public final class NativeTestService extends FoxVpnService {
     static volatile int observedFd = -1;
     static volatile Exception failure;
     static volatile CountDownLatch started = new CountDownLatch(1),closed = new CountDownLatch(1);
-    private BoxService testEngine;
+    private volatile BoxService testEngine;
     private final java.util.concurrent.atomic.AtomicBoolean closing=new java.util.concurrent.atomic.AtomicBoolean();
     @Override public void onCreate(){super.onCreate();instance=this;}
     @Override public int onStartCommand(Intent intent,int flags,int id){
@@ -23,6 +23,10 @@ public final class NativeTestService extends FoxVpnService {
         },"FoxVPN-native-test").start();
         return START_NOT_STICKY;
     }
+    // This debug-only engine has no provider session. Keep the real service ownership,
+    // stopping and Android permission checks in super.openTun(); bind the generation
+    // check to the lifetime of this exact isolated fixture engine.
+    @Override boolean nativeGenerationCurrent(){return instance==this&&testEngine!=null&&!closing.get();}
     @Override public int openTun(TunOptions options)throws Exception{int fd=super.openTun(options);observedFd=fd;return fd;}
     // This harness does not create a core session; unrelated signed-out UI updates must not stop its test engine.
     @Override void stateChanged(){}

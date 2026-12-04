@@ -115,24 +115,26 @@ public class AndroidIntegrationTest {
     }
     @Test public void locationSortingSurvivesRelaunch()throws Exception{
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
-        android.content.SharedPreferences preferences=context.getSharedPreferences("interface",Context.MODE_PRIVATE);
-        String original=preferences.getString("locationSort",null);
+        FoxApp app=(FoxApp)context.getApplicationContext();
+        CryptoVault vault=new CryptoVault(context);
+        String original=new JSONObject(app.backend.snapshot()).getJSONObject("settings").optString("locationSort","ping-asc");
         try{
-            assertTrue(preferences.edit().remove("locationSort").commit());
+            assertTrue(new JSONObject(app.backend.call("locationSort","[\"ping-asc\"]")).getBoolean("ok"));
             activity.finishActivity();activity.launchActivity(null);ready();
             assertEquals("\"ping-asc\"",js("document.getElementById('server-sort').value"));
             assertEquals("\"ping-asc,ping-desc,name-asc,name-desc\"",js("Array.from(document.getElementById('server-sort').options,x=>x.value).join(',')"));
-            js("document.getElementById('server-sort').value='name-desc';document.getElementById('server-sort').dispatchEvent(new Event('change'))");
+            js("document.getElementById('server-sort').value='name-desc';document.getElementById('server-sort').dispatchEvent(new Event('change',{bubbles:true}))");
             long deadline=System.currentTimeMillis()+5000;
-            while(!"name-desc".equals(preferences.getString("locationSort",null))&&System.currentTimeMillis()<deadline)Thread.sleep(50);
-            assertEquals("name-desc",preferences.getString("locationSort",null));
+            while(!"name-desc".equals(app.state.getJSONObject("settings").optString("locationSort"))&&System.currentTimeMillis()<deadline)Thread.sleep(50);
+            assertEquals("name-desc",new JSONObject(app.backend.snapshot()).getJSONObject("settings").getString("locationSort"));
+            // The core now persists sort order to its encrypted vault, not legacy SharedPreferences.
+            assertEquals("name-desc",app.state.getJSONObject("settings").getString("locationSort"));
+            assertEquals("name-desc",new JSONObject(vault.read()).getJSONObject("settings").getString("locationSort"));
             activity.finishActivity();activity.launchActivity(null);ready();
             assertEquals("\"name-desc\"",js("document.getElementById('server-sort').value"));
             assertEquals("true",js("document.getElementById('server-sort-trigger').textContent.includes('Descending')"));
         }finally{
-            android.content.SharedPreferences.Editor edit=preferences.edit();
-            if(original==null)edit.remove("locationSort");else edit.putString("locationSort",original);
-            assertTrue(edit.commit());
+            assertTrue(new JSONObject(app.backend.call("locationSort",new org.json.JSONArray().put(original).toString())).getBoolean("ok"));
         }
     }
     @Test public void androidPreferencesSaveWithoutSubmit()throws Exception{

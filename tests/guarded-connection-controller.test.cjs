@@ -40,7 +40,7 @@ test('aborted connection and incompatible settings do not bootstrap',async()=>{
 });
 test('qualification requires all independent proofs, exact inventory, and bytes',()=>{
  for(const arch of ['x64','ia32','arm64'])assert.equal(qualification(arch),null);
- const directory=fs.mkdtempSync(path.join(os.tmpdir(),'predator-guard-fixture-'));
+ const directory=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),'predator-guard-fixture-'));
  try{
   const files={};for(const name of names){const bytes=Buffer.from('fixture '+name);fs.writeFileSync(path.join(directory,name),bytes);files[name]=crypto.createHash('sha256').update(bytes).digest('hex');}
   const acceptance=Object.fromEntries(proofNames.map(n=>[n,true]));

@@ -3,10 +3,10 @@ name: Linux build
 on:
   push:
     branches: [main]
-    paths: ['vendor/warp/**', 'src/**', 'assets/**', 'packaging/linux/**', 'desktop/h3/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', '.github/workflows/linux.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
+    paths: ['vendor/warp/**', 'src/**', 'assets/**', 'packaging/linux/**', 'desktop/h3/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', 'scripts/prepare-android-interface.cjs', '.github/workflows/linux.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
   pull_request:
     branches: [main]
-    paths: ['vendor/warp/**', 'src/**', 'assets/**', 'packaging/linux/**', 'desktop/h3/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', '.github/workflows/linux.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
+    paths: ['vendor/warp/**', 'src/**', 'assets/**', 'packaging/linux/**', 'desktop/h3/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', 'scripts/prepare-android-interface.cjs', '.github/workflows/linux.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
   workflow_dispatch:
 permissions:
   contents: read

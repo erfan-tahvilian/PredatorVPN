@@ -127,3 +127,13 @@ test('Linux-specific icon resources trigger only the Linux build',()=>{
   for(const name of ['windows','macos','android'])assert.equal(triggers(name,event,files),false);
  }
 });
+
+test('desktop smoke prepares shared Android interface without weakening APK native staging',()=>{
+ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+ assert.match(read('scripts/smoke-runner.cjs'),/prepare-android-interface\.cjs/);
+ assert.doesNotMatch(read('scripts/prepare-android-interface.cjs'),/prepare-android-warp|PREDATOR_REQUIRE_BUNDLED_WARP/);
+ assert.match(read('scripts/prepare-android.cjs'),/prepare-android-warp\.py/);
+ assert.match(read('scripts/prepare-android.cjs'),/require\('\.\/prepare-android-interface\.cjs'\)/);
+ assert.match(read('scripts/prepare-android-warp.py'),/Missing required Android WARP ABIs/);
+ assert(triggers('android','push',['scripts/prepare-android-interface.cjs']));
+});

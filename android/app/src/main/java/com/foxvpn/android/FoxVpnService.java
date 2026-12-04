@@ -65,7 +65,8 @@ public class FoxVpnService extends VpnService implements PlatformInterface {
     }
     boolean isStopping(){return stopping;}
     private boolean ownsAttempt(){return ManagedVpnPolicy.ownsAttempt(app().vpn==this,stopping);}
-    private boolean ownsNativeAttempt(){return ownsAttempt()&&app().backend!=null&&app().backend.nativeAttemptCurrent(nativeAttempt);}
+    private boolean ownsNativeAttempt(){return ownsAttempt()&&nativeGenerationCurrent();}
+    boolean nativeGenerationCurrent(){return app().backend!=null&&app().backend.nativeAttemptCurrent(nativeAttempt);}
     private void disconnectOwned(){if(app().vpn==this&&app().backend!=null)app().backend.disconnect();}
     @Override public void onCreate(){
         super.onCreate();app().vpn=this;lifecycle("service_created");app().main.postDelayed(notificationTick,1000);
