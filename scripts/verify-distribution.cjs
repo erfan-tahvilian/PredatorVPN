@@ -45,6 +45,41 @@ function linuxPackageExpected(snapshot,final,format){
   }
   return required;
 }
+function appImageExpected(snapshot,wrappers){
+ const result={...snapshot};
+ for(const [name,value] of Object.entries(wrappers)){
+  assert(!Object.hasOwn(result,name),'AppImage wrapper collides with app: '+name);
+  result[name]=value;
+ }
+ return result;
+}
+async function appImageWrappers(arch){
+ const pkg=require('../package.json'),exec='predator-vpn',name='predator-vpn.desktop';
+ const {generateAppRunScript}=require('app-builder-lib/out/targets/appimage/appImageUtil');
+ const {LinuxTargetHelper}=require('app-builder-lib/out/targets/LinuxTargetHelper');
+ const {getAppImageTools}=require('app-builder-lib/out/toolsets/linux');
+ const {Arch}=require('builder-util');
+ const config=JSON.parse(fs.readFileSync('.tools/build-linux.json','utf8'));
+ assert.equal(config.toolsets.appimage,'1.0.3');
+ assert.equal(config.linux.executableName,exec);
+ assert.equal(pkg.desktopName,name);
+ const file=(bytes,executable=false)=>({sha256:crypto.createHash('sha256').update(bytes).digest('hex'),executable});
+ const result={};
+ const tools=await getAppImageTools(config.toolsets.appimage,Arch[arch]);
+ for(const [n,v] of Object.entries(contents(tools.runtimeLibraries)))result['usr/lib/'+n]=v;
+ const fake={packager:{appInfo:{productName:pkg.productName,description:pkg.description},executableName:exec,info:{metadata:pkg},fileAssociations:[],config,platformSpecificBuildOptions:config.linux},getDescription:LinuxTargetHelper.prototype.getDescription};
+ const desktop=await LinuxTargetHelper.prototype.computeDesktopEntry.call(fake,config.linux,'AppRun %U',{'X-AppImage-Version':version});
+ result[name]=file(desktop);
+ result.AppRun=file(generateAppRunScript({DesktopFileName:name,ExecutableName:exec,ProductName:pkg.productName,ProductFilename:pkg.productName,ResourceName:'appimagekit-'+exec}),true);
+ const icons=fs.readdirSync('packaging/linux/icons').map(n=>{
+  const m=/^([0-9]+)x\1\.png$/.exec(n);assert(m,'Unexpected source icon: '+n);return {n,size:Number(m[1])};
+ }).sort((a,b)=>a.size-b.size);
+ assert(icons.length);
+ for(const {n,size} of icons)result['usr/share/icons/hicolor/'+size+'x'+size+'/apps/'+exec+'.png']=file(fs.readFileSync(path.join('packaging/linux/icons',n)));
+ const link='usr/share/icons/hicolor/'+icons.at(-1).size+'x'+icons.at(-1).size+'/apps/'+exec+'.png';
+ result['.DirIcon']={link};result[exec+'.png']={link};
+ return result;
+}
 async function main(){
   const targets={win32:'windows',darwin:'mac',linux:'linux'},platform=targets[process.platform];assert(platform,'Unsupported distribution host');
   const t=require(`./${platform}-target.cjs`),target=t.target(),results=[];
@@ -82,7 +117,7 @@ async function main(){
     try{assert.equal(fs.readSync(fd,header,0,24,offset),24);}finally{fs.closeSync(fd);}
     assert.equal(header.toString('ascii',0,4),'hsqs','AppImage must contain SquashFS');
     assert.equal(header.readUInt16LE(20),1,'AppImage SquashFS must use gzip (compression ID 1) for catalog compatibility');
-    execFileSync(image,['--appimage-extract'],{cwd:temporary,stdio:'pipe',maxBuffer:16*1024*1024});verify(path.join(temporary,'squashfs-root'),image);
+    execFileSync(image,['--appimage-extract'],{cwd:temporary,stdio:'pipe',maxBuffer:16*1024*1024});verify(path.join(temporary,'squashfs-root'),image,appImageExpected(expected,await appImageWrappers(target.arch)));
     const final=contents(t.outputRoot());
     for(const format of ['deb','rpm']){
       const file=path.join(distribution,`PredatorVPN-${version}-Linux-${target.arch}.${format}`),unpacked=path.join(temporary,format);fs.mkdirSync(unpacked);
@@ -103,4 +138,4 @@ async function main(){
   console.log(JSON.stringify({version,platform,arch:target.arch,results}));
 }
 if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={contents,verifyContents,linuxPackageExpected};
+module.exports={contents,verifyContents,linuxPackageExpected,appImageExpected};

@@ -17,7 +17,7 @@ const config={
     {from:`engine/darwin/${t.arch}`,to:'engine',filter:['sing-box','fox-h3','LICENSE*','*.txt']},
     {from:helper,to:'fxa-auth'},
   ],
-  mac:{target:['dmg','zip'],category:'public.app-category.utilities',icon:'assets/logo-light.png',minimumSystemVersion:'13.0.0',identity:'-',signIgnore:['/engine/(sing-box|fox-h3)$','/fxa-auth$'],hardenedRuntime:false,notarize:false},
+  mac:{target:['dmg','zip'],category:'public.app-category.utilities',icon:'assets/logo-light.png',minimumSystemVersion:'13.0.0',identity:'-',signIgnore:['/engine/(sing-box|fox-h3)$','/engine/warp/predator-warp$','/fxa-auth$'],hardenedRuntime:false,notarize:false},
   dmg:{format:'UDBZ',sign:false,title:'Predator VPN',contents:[{x:140,y:180},{x:420,y:180,type:'link',path:'/Applications'}]},
 };
 fs.mkdirSync('.tools',{recursive:true});const file=path.resolve('.tools/build-mac.json');

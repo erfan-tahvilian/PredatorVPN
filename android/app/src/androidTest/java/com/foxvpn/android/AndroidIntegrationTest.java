@@ -117,7 +117,7 @@ public class AndroidIntegrationTest {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         FoxApp app=(FoxApp)context.getApplicationContext();
         CryptoVault vault=new CryptoVault(context);
-        String original=new JSONObject(app.backend.snapshot()).getJSONObject("settings").optString("locationSort","ping-asc");
+        String original=activity.getActivity().backupLocationSort();
         try{
             assertTrue(new JSONObject(app.backend.call("locationSort","[\"ping-asc\"]")).getBoolean("ok"));
             activity.finishActivity();activity.launchActivity(null);ready();
@@ -132,7 +132,7 @@ public class AndroidIntegrationTest {
             assertEquals("name-desc",new JSONObject(vault.read()).getJSONObject("settings").getString("locationSort"));
             activity.finishActivity();activity.launchActivity(null);ready();
             assertEquals("\"name-desc\"",js("document.getElementById('server-sort').value"));
-            assertEquals("true",js("document.getElementById('server-sort-trigger').textContent.includes('Descending')"));
+            assertEquals("true",js("(()=>{const s=document.getElementById('server-sort');return s.value==='name-desc' && document.getElementById('server-sort-trigger').querySelector('span').textContent===tr(s.selectedOptions[0].textContent) && document.querySelector('#server-sort-menu [aria-selected=true]').textContent===tr(s.selectedOptions[0].textContent)})()"));
         }finally{
             assertTrue(new JSONObject(app.backend.call("locationSort",new org.json.JSONArray().put(original).toString())).getBoolean("ok"));
         }

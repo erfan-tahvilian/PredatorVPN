@@ -34,7 +34,7 @@ function verifyPreparedEngine(directory,target=targetName(),localCandidate=false
  for(const [name,hash] of Object.entries(files)){
   if(name!==executable&&!/^LICENSES\/[A-Za-z0-9._-]+\.txt$/i.test(name))throw Error('Invalid bundled engine path.');
   const p=path.join(directory,name),s=fs.lstatSync(p);bytes+=s.size;
-  if(!s.isFile()||s.isSymbolicLink()||bytes>64*1024*1024||sha(p)!==hash)throw Error('Bundled WARP integrity verification failed.');
+  if(!s.isFile()||s.isSymbolicLink()||bytes>64*1024*1024||sha(p)!==hash)throw Error('Bundled WARP integrity verification failed. File: '+name);
  }
  return path.join(directory,executable);
 }

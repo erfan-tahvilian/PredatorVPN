@@ -153,3 +153,15 @@ test('historical release snapshot ignores only the new version and download coun
  for(const changed of [{...old,assets:[]},{...old,body:'modified'},{...old,tag_name:'v2.0.6'}])
   assert.notDeepEqual(historicalSnapshot([current,changed],'v2.1.0'),baseline);
 });
+
+test('AppImage compares exact generated wrappers and original payload in both directions',()=>{
+ const {appImageExpected,verifyContents}=require('../scripts/verify-distribution.cjs');
+ const app={app:{sha256:'a'.repeat(64),executable:true}};
+ const wrappers={'.DirIcon':{link:'usr/share/icons/hicolor/512x512/apps/predator-vpn.png'},AppRun:{sha256:'b'.repeat(64),executable:true}};
+ const required=appImageExpected(app,wrappers);
+ assert.equal(verifyContents({...app,...wrappers},required),3);
+ assert.throws(()=>appImageExpected(app,{app:wrappers.AppRun}),/collides/);
+ assert.throws(()=>verifyContents({...required,'usr/lib/unknown.so':wrappers.AppRun},required),/Unexpected/);
+ assert.throws(()=>verifyContents({...required,'.DirIcon':{link:'/tmp/foreign'}},required),/changed/);
+ assert.throws(()=>verifyContents({...required,AppRun:{...wrappers.AppRun,sha256:'c'.repeat(64)}},required),/changed/);
+});
