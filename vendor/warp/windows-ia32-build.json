@@ -1,0 +1,33 @@
+{
+  "target": "windows-ia32",
+  "triple": "i686-pc-windows-msvc",
+  "entry": "aether.exe",
+  "format": "pe",
+  "machine": 332,
+  "android_abi": null,
+  "cargo": [
+    "cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "--bin",
+    "aether",
+    "--jobs",
+    "2",
+    "--target",
+    "i686-pc-windows-msvc"
+  ],
+  "distributionApproved": false,
+  "network": "offline",
+  "sourceCommit": "f129cc45ae1a190ea3546d4a571a3db4a52babfe",
+  "sourceSha256": "34f50074515f4442a4feec227a2e9b120c13f831fff24f1e2c639b721dd533b7",
+  "archive": "local-warp-windows-ia32.zip",
+  "archiveBytes": 4217490,
+  "archiveSha256": "a0427f7d892a82e66ae8da53e9a54a08d3960a1bdc5357a2204adb8589acf3c3",
+  "files": {
+    "aether.exe": "875bc3e69b438070999e9c862d98d9a679a0ef280c3ea8c05416632e92f4ceb4",
+    "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+    "LICENSES/THIRD-PARTY-NOTICES.txt": "635ce411b74316ac1c04815f78a78540c771f8f19b398a6a116e1776b100b403"
+  }
+}

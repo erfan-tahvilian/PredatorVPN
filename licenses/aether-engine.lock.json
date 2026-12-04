@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "component": "Aether",
+  "license": "AGPL-3.0-only",
+  "sourceCommit": "f129cc45ae1a190ea3546d4a571a3db4a52babfe",
+  "sourceRepository": "https://github.com/arman-org/Aether",
+  "releaseTag": "arman-v2.4.0-1",
+  "distributionGate": "Preserve all notices and provide complete corresponding source of the exact bundled engine before distribution. Assets are not an authorization to use any provider.",
+  "targets": {
+    "windows-x64": {
+      "archive": "aether-windows-x86_64.zip",
+      "bytes": 5648055,
+      "sha256": "d42beba0c14684b469ddb55dd7d79ec4b4dd93de6ad07f8120b5fc2565c881db",
+      "entry": "aether.exe",
+      "format": "pe",
+      "machine": 34404,
+      "previewFiles": {
+        "predator-warp.exe": "ba1b070bb6bd7bae8d65349a6e2ebb317b570f6753b1b9189d9ac7e45001c1ad",
+        "LICENSES/aether-LICENSE.txt": "6f1e622c82a380075843bb084a7ec3b1f1d12a4a02526d75e78b0924a860aa75",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "7bf92f18e1f15f6f7c79933a52c0b64342112d2cfc6576e54e30bdeef87a9bdd"
+      },
+      "qualifiedFiles": {
+        "predator-warp.exe": "ba1b070bb6bd7bae8d65349a6e2ebb317b570f6753b1b9189d9ac7e45001c1ad",
+        "LICENSES/aether-LICENSE.txt": "6f1e622c82a380075843bb084a7ec3b1f1d12a4a02526d75e78b0924a860aa75",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "7bf92f18e1f15f6f7c79933a52c0b64342112d2cfc6576e54e30bdeef87a9bdd"
+      }
+    },
+    "android-arm64-v8a": {
+      "archive": "aether-android-arm64-v8a.tar.gz",
+      "bytes": 4714807,
+      "sha256": "abf96a03b09835538d934de05ce3eda42535f2b0a7441b8f99bc0ad7c854d934",
+      "entry": "aether",
+      "format": "elf",
+      "machine": 183,
+      "previewFiles": {
+        "libpredator-warp.so": "9096f546cccfcd78883c11ebb6d7ee7e06e4275735e5d84c8c5af9b15fa209c9",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "b4ba9b56036e1c6aa397cac26860eed6a8fce1792ce74e03cc4188e0d8406d04",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      },
+      "qualifiedFiles": {
+        "libpredator-warp.so": "9096f546cccfcd78883c11ebb6d7ee7e06e4275735e5d84c8c5af9b15fa209c9",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "b4ba9b56036e1c6aa397cac26860eed6a8fce1792ce74e03cc4188e0d8406d04",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      }
+    },
+    "android-armeabi-v7a": {
+      "archive": "local-warp-android-armeabi-v7a.tar.gz",
+      "bytes": 3986376,
+      "sha256": "baf328a1002953b0a33e4b8f543533be589b956160ff07332b1e4903e6acd20d",
+      "entry": "aether",
+      "format": "elf",
+      "machine": 40,
+      "origin": "local-build-release",
+      "previewFiles": {
+        "libpredator-warp.so": "ba79c3d913ff57101e51d82ef9f146adf274ea10a637ec48884dc6682e609f02",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "5183cad2cfdd195ec0265eb2feb2c7e65adcaed489566067120efa5044ecb234"
+      },
+      "upstreamCandidate": {
+        "archive": "aether-android-armeabi-v7a.tar.gz",
+        "bytes": 3988859,
+        "sha256": "6c74401549f53b0772833d55dfd05f8a079ceb72ccf5c951aede10d9ae6bcddc",
+        "entry": "aether",
+        "format": "elf",
+        "machine": 40,
+        "rejection": "ELF 16 KiB alignment not satisfied"
+      },
+      "qualifiedFiles": {
+        "libpredator-warp.so": "ba79c3d913ff57101e51d82ef9f146adf274ea10a637ec48884dc6682e609f02",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "5183cad2cfdd195ec0265eb2feb2c7e65adcaed489566067120efa5044ecb234"
+      },
+      "localBuild": {
+        "sourceSha256": "34f50074515f4442a4feec227a2e9b120c13f831fff24f1e2c639b721dd533b7",
+        "recordSha256": "9b42044da821133fe75059888126fd31299cce4a8fbf3ea10bccb59144c0c6c2"
+      }
+    },
+    "android-x86_64": {
+      "archive": "aether-android-x86_64.tar.gz",
+      "bytes": 5106189,
+      "sha256": "b8aa6a0ab206b9f3d6c06a37cd1b7bdf2c1e597e7c30305ec5dcf11dc52fd6b0",
+      "entry": "aether",
+      "format": "elf",
+      "machine": 62,
+      "previewFiles": {
+        "libpredator-warp.so": "eb93d74c6f4b854060f0f3ba6bc2f347db39fb42c56a18485b3542508b47037b",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "7089bc33453c67a9d42443ca96539051c24b66d17f7089a4ef60464d29807947",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      },
+      "qualifiedFiles": {
+        "libpredator-warp.so": "eb93d74c6f4b854060f0f3ba6bc2f347db39fb42c56a18485b3542508b47037b",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "7089bc33453c67a9d42443ca96539051c24b66d17f7089a4ef60464d29807947",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      }
+    },
+    "linux-arm64": {
+      "archive": "aether-linux-arm64.tar.gz",
+      "bytes": 4746933,
+      "sha256": "c1694ebb41d4aca473a3a3679ca8706447372f198cec3604c0aaf620954d7de8",
+      "entry": "aether",
+      "format": "elf",
+      "machine": 183,
+      "previewFiles": {
+        "predator-warp": "d6a5df2f8fa335d87ebcb661fbca061874055e273719885bb236d76e5583232a",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "012d46fe4d9753716be34f87e2e8b90c7b4859e35ec8daf96e25fa4825a0ea76",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      },
+      "qualifiedFiles": {
+        "predator-warp": "d6a5df2f8fa335d87ebcb661fbca061874055e273719885bb236d76e5583232a",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "012d46fe4d9753716be34f87e2e8b90c7b4859e35ec8daf96e25fa4825a0ea76",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      }
+    },
+    "linux-x64": {
+      "archive": "aether-linux-x86_64.tar.gz",
+      "bytes": 5154434,
+      "sha256": "51df66f794f33f46b5e48b4938957e5cafd2b773f1c446c7147f2d0a7dcfa12b",
+      "entry": "aether",
+      "format": "elf",
+      "machine": 62,
+      "previewFiles": {
+        "predator-warp": "e104ea492bf0fa7a430745041ddc835613a6a4a49b188cdf5c1be53feea8b1b3",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "df378c81f3b66daae6666e42601d48f547932697a5e8d80fbb8f9af2cce1c4b2",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      },
+      "qualifiedFiles": {
+        "predator-warp": "e104ea492bf0fa7a430745041ddc835613a6a4a49b188cdf5c1be53feea8b1b3",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "df378c81f3b66daae6666e42601d48f547932697a5e8d80fbb8f9af2cce1c4b2",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      }
+    },
+    "darwin-arm64": {
+      "archive": "aether-macos-arm64.tar.gz",
+      "bytes": 4427555,
+      "sha256": "8a0468cc52abd15d39a5b5b2b23e813e9b751eeba61874412f74860ce1807740",
+      "entry": "aether",
+      "format": "macho",
+      "machine": 16777228,
+      "previewFiles": {
+        "predator-warp": "0f6989d758d8b26463e7bfb6eb5eb6c221b8c4e394e7c2512bae1628e6fa183b",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "4aea9a3c41cb332147ce91e05482431f313221f848874bb7c2cadbfdceb7293c",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      },
+      "qualifiedFiles": {
+        "predator-warp": "0f6989d758d8b26463e7bfb6eb5eb6c221b8c4e394e7c2512bae1628e6fa183b",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "4aea9a3c41cb332147ce91e05482431f313221f848874bb7c2cadbfdceb7293c",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      }
+    },
+    "darwin-x64": {
+      "archive": "aether-macos-x86_64.tar.gz",
+      "bytes": 4793466,
+      "sha256": "959e471960416628d1502446cb728aa00b471b933d924d41bcd6624ce4a6d54d",
+      "entry": "aether",
+      "format": "macho",
+      "machine": 16777223,
+      "previewFiles": {
+        "predator-warp": "4cf5b9c77de3d2a36ce4b6d177c67501f731f434ee707df68acf0fa89c53233a",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "31468deb0d638b5f7d17a1f7d6211b9d14b00ca32a3527b13818b3259e26de07",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      },
+      "qualifiedFiles": {
+        "predator-warp": "4cf5b9c77de3d2a36ce4b6d177c67501f731f434ee707df68acf0fa89c53233a",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "31468deb0d638b5f7d17a1f7d6211b9d14b00ca32a3527b13818b3259e26de07",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      }
+    },
+    "windows-ia32": {
+      "archive": "local-warp-windows-ia32.zip",
+      "bytes": 4217490,
+      "sha256": "a0427f7d892a82e66ae8da53e9a54a08d3960a1bdc5357a2204adb8589acf3c3",
+      "entry": "aether.exe",
+      "format": "pe",
+      "machine": 332,
+      "origin": "local-build-release",
+      "previewFiles": {
+        "predator-warp.exe": "875bc3e69b438070999e9c862d98d9a679a0ef280c3ea8c05416632e92f4ceb4",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "635ce411b74316ac1c04815f78a78540c771f8f19b398a6a116e1776b100b403"
+      },
+      "qualifiedFiles": {
+        "predator-warp.exe": "875bc3e69b438070999e9c862d98d9a679a0ef280c3ea8c05416632e92f4ceb4",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "635ce411b74316ac1c04815f78a78540c771f8f19b398a6a116e1776b100b403"
+      },
+      "localBuild": {
+        "sourceSha256": "34f50074515f4442a4feec227a2e9b120c13f831fff24f1e2c639b721dd533b7",
+        "recordSha256": "79ea1708034fc237a2d496790ba981b93cc81537287e149a823d1bef795ef958"
+      }
+    },
+    "android-x86": {
+      "archive": "local-warp-android-x86.tar.gz",
+      "bytes": 4840229,
+      "sha256": "380acefcb4aa9554350617199411157c98dc531fcacb9352e2e3b2fab55fc0dd",
+      "entry": "aether",
+      "format": "elf",
+      "machine": 3,
+      "origin": "local-build-release",
+      "previewFiles": {
+        "libpredator-warp.so": "ef665c71ac786c38ad034c3528c694929c855e1a4c67899dc745a2b9fcf9af5a",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "d46b52e2ad098e5f7cd44e6f15695f311fa6a672ea600fda04c744d2b09a65fb"
+      },
+      "qualifiedFiles": {
+        "libpredator-warp.so": "ef665c71ac786c38ad034c3528c694929c855e1a4c67899dc745a2b9fcf9af5a",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "d46b52e2ad098e5f7cd44e6f15695f311fa6a672ea600fda04c744d2b09a65fb"
+      },
+      "localBuild": {
+        "sourceSha256": "34f50074515f4442a4feec227a2e9b120c13f831fff24f1e2c639b721dd533b7",
+        "recordSha256": "ae33b2d68823caf7bcb8c828108ba9d00cadc25538d10481e2b7258785542223"
+      }
+    },
+    "windows-arm64": {
+      "archive": "local-warp-windows-arm64.zip",
+      "bytes": 4397157,
+      "sha256": "081b142dd7a45a1a61f0f58c8268695e6da55aa0047ebed719d520e6f0690929",
+      "entry": "aether.exe",
+      "format": "pe",
+      "machine": 43620,
+      "origin": "local-build-release",
+      "previewFiles": {
+        "predator-warp.exe": "5ec017b16fcbdaa99cb05d26dbe74169e7b0e01bf0de8bcb1c6498f4cbd479d8",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "de6f66b467b1c26eb15d3eb0ae31af4b1934752b45a81abd9bcff1b6a92754b8",
+        "LICENSES/LLVM-MinGW-RUNTIME.txt": "7834067d4c6f0224e9e4007585ef2102f3ac1533324f18ed07abe85c3907b8f5"
+      },
+      "qualifiedFiles": {
+        "predator-warp.exe": "5ec017b16fcbdaa99cb05d26dbe74169e7b0e01bf0de8bcb1c6498f4cbd479d8",
+        "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "LICENSES/THIRD-PARTY-NOTICES.txt": "de6f66b467b1c26eb15d3eb0ae31af4b1934752b45a81abd9bcff1b6a92754b8",
+        "LICENSES/LLVM-MinGW-RUNTIME.txt": "7834067d4c6f0224e9e4007585ef2102f3ac1533324f18ed07abe85c3907b8f5"
+      },
+      "localBuild": {
+        "sourceSha256": "34f50074515f4442a4feec227a2e9b120c13f831fff24f1e2c639b721dd533b7",
+        "recordSha256": "fab59a89c7cff7caad9e28a59486e27449fd4b3c664bf75be9478e2a99ac04c4"
+      }
+    }
+  },
+  "missingTargets": [],
+  "candidateSource": {
+    "sourceCommit": "f129cc45ae1a190ea3546d4a571a3db4a52babfe",
+    "asset": "aether-f129cc45ae1a190ea3546d4a571a3db4a52babfe-source.tar.gz",
+    "bytes": 2648157,
+    "sha256": "34f50074515f4442a4feec227a2e9b120c13f831fff24f1e2c639b721dd533b7"
+  },
+  "correspondingSource": {
+    "sourceCommit": "f129cc45ae1a190ea3546d4a571a3db4a52babfe",
+    "asset": "aether-f129cc45ae1a190ea3546d4a571a3db4a52babfe-source.tar.gz",
+    "bytes": 2648157,
+    "sha256": "34f50074515f4442a4feec227a2e9b120c13f831fff24f1e2c639b721dd533b7",
+    "url": "https://codeload.github.com/arman-org/Aether/tar.gz/f129cc45ae1a190ea3546d4a571a3db4a52babfe"
+  },
+  "distributionReview": {
+    "scope": "Exact source tree, archive and package integrity; no claim of live provider interoperability or leak testing. Release scope approved by maintainer.",
+    "sourceTreeBlobs": 2230,
+    "targetsReviewed": 11
+  }
+}

@@ -46,3 +46,14 @@ test('cancelling Automatic immediately stops both pending protocol paths',async(
  await new Promise(resolve=>setImmediate(resolve));abort.abort();
  await assert.rejects(pending,/cancelled/);assert.equal(stopped,2);
 });
+
+test('pinned literal H3 edge requires no DNS request',async()=>{
+ const {workerConfig}=require('../src/lib/h3-tunnel.cjs'),dns=require('node:dns').promises;
+ const original=dns.lookup;let calls=0;
+ dns.lookup=async()=>{calls++;throw Error('DNS must not run');};
+ try{
+  const c=await workerConfig({...DEFAULTS,edge:'2001:4860:4860::8888'},{host:'edge.example',port:443});
+  assert.equal(c.host,'edge.example');assert.deepEqual(c.edges,['2001:4860:4860::8888']);assert.equal(c.bootstrapDNS,'');
+  assert.equal(calls,0);
+ }finally{dns.lookup=original;}
+});

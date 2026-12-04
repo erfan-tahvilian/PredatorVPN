@@ -3,10 +3,10 @@ name: Linux build
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'assets/**', 'desktop/h3/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', '.github/workflows/linux.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
+    paths: ['vendor/warp/**', 'src/**', 'assets/**', 'packaging/linux/**', 'desktop/h3/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', '.github/workflows/linux.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
   pull_request:
     branches: [main]
-    paths: ['src/**', 'assets/**', 'desktop/h3/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', '.github/workflows/linux.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
+    paths: ['vendor/warp/**', 'src/**', 'assets/**', 'packaging/linux/**', 'desktop/h3/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', '.github/workflows/linux.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,7 @@ jobs:
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     env:
+      PREDATOR_REQUIRE_BUNDLED_WARP: '1'
       FOX_TARGET_ARCH: ${{ matrix.arch }}
       USE_SYSTEM_FPM: 'true'
       XDG_CURRENT_DESKTOP: GNOME
@@ -42,6 +43,10 @@ jobs:
           sudo gem install fpm --no-document
           # Enable Chromium's user-namespace sandbox on this ephemeral CI host.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Require qualified WARP for every release architecture
+        run: node -e "require('./src/lib/warp-qualification.cjs').assertReleaseQualification(require('./licenses/aether-engine.lock.json'))"
+      - name: Stage exact qualified bundled WARP helper
+        run: python scripts/fetch-warp-candidate.py "linux-$FOX_TARGET_ARCH" --qualified
       - run: npm ci
       - run: node scripts/download-linux-engine.cjs
         env:

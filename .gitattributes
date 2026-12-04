@@ -1,0 +1,3 @@
+vendor/warp/*.json -text
+vendor/warp/*.zip -text
+vendor/warp/*.tar.gz -text

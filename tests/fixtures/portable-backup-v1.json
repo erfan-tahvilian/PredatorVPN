@@ -1,0 +1,24 @@
+{
+  "password": "fixture passphrase not a real secret",
+  "payload": {
+    "schema": 1,
+    "settings": {
+      "theme": "dark",
+      "accentColor": "blue",
+      "locationSort": "name-desc",
+      "transport": "h2",
+      "mtu": 1400,
+      "favoriteLocations": [
+        "GB/lon"
+      ],
+      "preferredCountries": [
+        "GB"
+      ],
+      "automaticUpdates": false
+    },
+    "accounts": [
+      "fixture@example.test"
+    ]
+  },
+  "encoded": "UFJFREFUT1ItQkFDS1VQLTEACwsLCwsLCwsLCwsLCwsLCxYWFhYWFhYWFhYWFmx04lxMHw9Pp2oN52S9UXiFYCzLh140437UoFkkJH8ObLBd1T0a0uSz4W/c5Ld7X42M6+ad3HSaJM7W5opwhCJeQD3P0d8JSfGBNTQJuHltmZht1fFuBMozlmSky/sk47UCOYWgi239JX/6jIFdAQoCIuMJgtp06nKKtIaQTrhT0h6bxCb+vidJIPkP/C+gE1bAl7Obtp68bRcmJdr8Lu4tx+ueA9PvHbVRJSB737s7nVEA0uZJV5cg83498P6E1KGe5LV3x6bp+qrgUxCNzuDvWLIdEnZKilN6MBIoBjqGiXFuU+K4QYhjHdgF9CbbMgOrOqsNQCb6TqSvUw=="
+}

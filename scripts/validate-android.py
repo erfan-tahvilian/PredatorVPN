@@ -8,11 +8,23 @@ import struct
 import subprocess
 import sys
 import zipfile
+import os
+import importlib.util
+
+warp_spec = importlib.util.spec_from_file_location("verify_android_warp", Path(__file__).with_name("verify-android-warp.py"))
+warp = importlib.util.module_from_spec(warp_spec)
+warp_spec.loader.exec_module(warp)
+warp_lock = json.loads(warp.stage_warp.LOCK.read_text(encoding="utf-8"))
+require_warp = os.environ.get("PREDATOR_REQUIRE_BUNDLED_WARP") == "1"
+preview_warp = os.environ.get("PREDATOR_LOCAL_WARP_PREVIEW") == "1" and not require_warp
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else "android/app/build/outputs/apk/release")
 abi_info = {"arm64-v8a": (2, 183), "armeabi-v7a": (1, 40), "x86_64": (2, 62), "x86": (1, 3)}
 reports = []
-for target in [*abi_info, "universal"]:
+preview_abi = os.environ.get("PREDATOR_LOCAL_PREVIEW_ABI")
+if preview_abi and (not preview_warp or preview_abi != "arm64-v8a"):
+    raise ValueError("Invalid local preview ABI")
+for target in ([preview_abi] if preview_abi else [*abi_info, "universal"]):
     files = list(root.glob(f"*{target}*.apk"))
     files = [p for p in files if target != "x86" or "x86_64" not in p.name]
     if len(files) != 1:
@@ -49,5 +61,8 @@ for target in [*abi_info, "universal"]:
                     position = phoff + index * phsize
                     if struct.unpack_from("<I", data, position)[0] == 1 and struct.unpack_from("<Q", data, position + 48)[0] < 16384:
                         raise RuntimeError(f"{path.name}: ELF segment does not support 16 KB pages")
-    reports.append({"file": path.name, "abis": sorted(expected), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+        warp_abis = warp.verify_apk(apk, expected, warp_lock, required=require_warp, preview=preview_warp)
+        if warp_abis and apk.read("assets/licenses/aether-engine.lock.json") != warp.stage_warp.LOCK.read_bytes():
+            raise ValueError("APK WARP lock differs from reviewed source")
+    reports.append({"file": path.name, "abis": sorted(expected), "warp_abis": warp_abis, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
 print(json.dumps(reports, indent=2))

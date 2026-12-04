@@ -68,17 +68,17 @@ final class CaptchaPrompt {
             preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
             layout.addView(preview, new LinearLayout.LayoutParams(-1, Math.round(180 * activity.getResources().getDisplayMetrics().density)));
             EditText input = new EditText(activity);
-            input.setHint("Characters in the image");
+            input.setHint(FoxApp.message(activity,"Characters in the image"));
             input.setSingleLine(true);
             input.setMaxLines(1);
             input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
             layout.addView(input, new LinearLayout.LayoutParams(-1, -2));
             AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Verify your account")
-                .setMessage("Enter the text shown by the account provider to continue signing in.")
+                .setTitle(FoxApp.message(activity,"Verify your account"))
+                .setMessage(FoxApp.message(activity,"Enter the text shown by the account provider to continue signing in."))
                 .setView(layout)
-                .setPositiveButton("Submit", (d, which) -> result.set(input.getText().toString().trim()))
-                .setNegativeButton("Cancel", null).create();
+                .setPositiveButton(FoxApp.message(activity,"Submit"), (d, which) -> result.set(input.getText().toString().trim()))
+                .setNegativeButton(FoxApp.message(activity,"Cancel"), null).create();
             pendingDialog.set(dialog);
             dialog.setOnDismissListener(d -> completed.countDown());
             dialog.show();

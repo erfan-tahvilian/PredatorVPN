@@ -1,0 +1,34 @@
+{
+  "target": "android-armeabi-v7a",
+  "triple": "armv7-linux-androideabi",
+  "entry": "aether",
+  "format": "elf",
+  "machine": 40,
+  "android_abi": "armeabi-v7a",
+  "cargo": [
+    "cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "--bin",
+    "aether",
+    "--jobs",
+    "2",
+    "--target",
+    "armv7-linux-androideabi"
+  ],
+  "distributionApproved": false,
+  "network": "offline",
+  "ndkEnvSource": "cargo ndk-env 4.1.2; NDK 28.0.13004108; Ninja; explicit resource dir; verified rustfmt 1.11.0",
+  "sourceCommit": "f129cc45ae1a190ea3546d4a571a3db4a52babfe",
+  "sourceSha256": "34f50074515f4442a4feec227a2e9b120c13f831fff24f1e2c639b721dd533b7",
+  "archive": "local-warp-android-armeabi-v7a.tar.gz",
+  "archiveBytes": 3986376,
+  "archiveSha256": "baf328a1002953b0a33e4b8f543533be589b956160ff07332b1e4903e6acd20d",
+  "files": {
+    "aether": "ba79c3d913ff57101e51d82ef9f146adf274ea10a637ec48884dc6682e609f02",
+    "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+    "LICENSES/THIRD-PARTY-NOTICES.txt": "5183cad2cfdd195ec0265eb2feb2c7e65adcaed489566067120efa5044ecb234"
+  }
+}

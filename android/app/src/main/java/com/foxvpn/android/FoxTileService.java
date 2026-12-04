@@ -18,8 +18,8 @@ public final class FoxTileService extends TileService {
         tile.setIcon(Icon.createWithResource(this, R.drawable.ic_fox_tile));
         tile.setLabel("Predator VPN");
         tile.setState("connected".equals(connection) ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-        if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle("connected".equals(connection) ? "Connected"
-            : "connecting".equals(connection) ? "Connecting…" : "Disconnected");
+        if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(FoxApp.message(this,"connected".equals(connection) ? app().connectionHealthLabel()
+            : "connecting".equals(connection) ? "Connecting…" : "disconnecting".equals(connection)?"Disconnecting":"Disconnected"));
         tile.updateTile();
     }
     @Override public void onClick() {
@@ -27,6 +27,7 @@ public final class FoxTileService extends TileService {
         if (isLocked()) { unlockAndRun(this::toggle); } else toggle();
     }
     private void toggle() {
+        if(app().managedVpn()){Intent intent=new Intent(android.provider.Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);if(Build.VERSION.SDK_INT>=34)startActivityAndCollapse(PendingIntent.getActivity(this,8,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));else openLegacy(intent);return;}
         if (!"disconnected".equals(app().connection())) { app().stopVpn(); refresh(); return; }
         boolean needsPermission=app().state.optJSONObject("settings")==null||!app().state.optJSONObject("settings").optBoolean("proxyOnly")&&VpnService.prepare(this)!=null;
         if (app().backend == null || !app().state.optBoolean("signedIn") || needsPermission) {

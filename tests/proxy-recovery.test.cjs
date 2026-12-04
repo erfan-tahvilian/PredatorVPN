@@ -70,7 +70,10 @@ test('known exhausted quota overrides cooldown and stale sessions never change t
  assert.equal(await recovery.handle({status:403,quota:{remaining:40}}),false);
  assert.equal(called,1);assert.equal(applied,0);
  assert.equal(await recovery.handle({status:403,quota:{remaining:0}}),false);
- assert.equal(exhausted,1);
+ assert.equal(exhausted,0,'Obsolete session must not disconnect a replacement');
+ valid=true;
+ assert.equal(await recovery.handle({status:403,quota:{remaining:0}}),false);
+ assert.equal(exhausted,1,'Current verified exhaustion still overrides cooldown');
 });
 test('adaptive HTTP2 does not lose the one-retry authorization budget',async()=>{
  const {Tunnel}=require('../src/lib/tunnel.cjs');

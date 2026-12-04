@@ -69,6 +69,9 @@ func hawk(method, address, session, body string, ts int64, nonce string) (string
 	return fmt.Sprintf(`Hawk id="%s", ts="%d", nonce="%s", mac="%s", hash="%s"`, hex.EncodeToString(expanded[:32]), ts, nonce, base64.StdEncoding.EncodeToString(mac.Sum(nil)), encoded), nil
 }
 func (b *Backend) fetch(ctx context.Context, address, method string, body []byte, headers http.Header) ([]byte, http.Header, int, error) {
+	if providerReadEligible(address,method) {
+		return b.fetchProviderRead(ctx,address,method,body,headers,18*time.Second,12*time.Second)
+	}
 	if !firefoxAccountRecoveryTarget(address) {
 		return b.fetchUsing(ctx, b.client, address, method, body, headers)
 	}
@@ -289,15 +292,16 @@ func (b *Backend) token(ctx context.Context, force bool) (string, error) {
 	if !force && float64(millis()+60000) < num(auth, "expiresAt") {
 		return str(auth, "access_token"), nil
 	}
-	if str(auth, "refresh_token") == "" {
-		b.commitProfileAuth(id, nil)
+	expected:=copyObject(auth)
+ if str(auth, "refresh_token") == "" {
+		b.commitProfileAuth(id, nil,expected)
 		return "", errors.New("Your session expired. Please sign in again")
 	}
 	renewed, err := b.authRequest(ctx, "/oauth/token", object{"client_id": clientID, "grant_type": "refresh_token", "refresh_token": str(auth, "refresh_token"), "scope": scope}, "")
 	var se *serviceError
 	if err != nil {
 		if errors.As(err, &se) && (se.status == 400 || se.status == 401 || se.status == 403) {
-			b.commitProfileAuth(id, nil)
+			b.commitProfileAuth(id, nil,expected)
 		}
 		return "", err
 	}
@@ -312,7 +316,7 @@ func (b *Backend) token(ctx context.Context, force bool) (string, error) {
 		expiry = 86400
 	}
 	auth["expiresAt"] = millis() + int64(expiry*1000)
-	if err = b.commitProfileAuth(id, auth); err != nil {
+	if err = b.commitProfileAuth(id, auth,expected); err != nil {
 		return "", err
 	}
 	return str(auth, "access_token"), nil

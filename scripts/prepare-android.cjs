@@ -3,6 +3,8 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
+require('node:child_process').execFileSync(process.env.PYTHON||'python',['scripts/generate-android-warp-pins.py','--check'],{cwd:root,stdio:'inherit'});
+require('node:child_process').execFileSync(process.env.PYTHON||'python',['scripts/prepare-android-warp.py'],{cwd:root,stdio:'inherit'});
 const dest=path.join(root,'android/app/src/main/assets');
 fs.mkdirSync(dest,{recursive:true});
 for(const name of ['src/ui','assets','licenses'])fs.cpSync(path.join(root,name),path.join(dest,name),{recursive:true});

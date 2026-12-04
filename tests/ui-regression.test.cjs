@@ -34,7 +34,7 @@ test('Green connected power button wins over accent and mobile CSS selectors',()
  assert(!css.includes('body #home .power-button.connecting{'));
  assert(source('android/ui/mobile-v2.css').includes('#home .power-button.connected'));
  const app=source('src/ui/app.js');
- assert(app.includes("$('connect').className='power-button '+s.connection"));
+ assert(app.includes("$('connect').className='power-button '+visualConnection"));assert(app.includes("dataset.connection=visualConnection"));assert(app.includes("s.health?.state!=='verified'"));
 });
 test('Windows engine and Electron extraction work with native Windows ARM64 archive support',()=>{
  const archiveScripts=['scripts/prepare-electron.cjs','scripts/download-engine.cjs'];
@@ -45,13 +45,39 @@ test('Windows engine and Electron extraction work with native Windows ARM64 arch
  }
 });
 
-test('v2.0.7 public notes and signed-Android version match',()=>{
+test('candidate notes, planned downloads and signed-Android version match',()=>{
  const version=require('../package.json').version;
- assert.equal(version,'2.0.7');
+ assert.equal(version,'2.1.0');
  assert.equal(require('../release-notes.json').version,version);
- assert(source('android/core/mobile/updates.go').includes('const appVersion = "2.0.7"'));
+ assert(source('android/core/mobile/updates.go').includes('const appVersion = "'+version+'"'));
  const release=source('RELEASE_NOTES.md');
  assert(release.includes('<!-- predatorvpn-downloads:start -->'));
- assert(release.includes('PredatorVPN-2.0.7-Android-arm64-v8a.apk'));
- assert(release.includes('PredatorVPN-2.0.7-Windows-x64.exe'));
+ assert(release.includes('PredatorVPN-'+version+'-Android-arm64-v8a.apk'));
+ assert(release.includes('PredatorVPN-'+version+'-Windows-x64.exe'));
+});
+
+test('power and orbital remain green during verified-session recheck, not during failure or first connection',()=>{
+ const app=source('src/ui/app.js'),start=app.indexOf('let lastVisualSession='),end=app.indexOf('\nfunction render(s)',start);
+ assert(start>=0&&end>start);
+ const context={};vm.createContext(context);vm.runInContext(app.slice(start,end),context);
+ const visual=(connection,health,startedAt=1234)=>context.connectionVisualState({connection,health:{state:health},startedAt});
+ assert.equal(visual('connecting','checking'),'connecting');
+ assert.equal(visual('connected','checking'),'checking');
+ assert.equal(visual('connected','verified'),'connected');
+ for(let i=0;i<5;i++)assert.equal(visual('connected','checking'),'connected');
+ assert.equal(visual('connected','verified'),'connected');
+ assert.equal(visual('connected','degraded'),'checking');
+ assert.equal(visual('connected','checking'),'checking');
+ assert.equal(visual('connected','verified'),'connected');
+ assert.equal(visual('connected','offline'),'checking');
+ assert.equal(visual('connected','checking'),'checking');
+ assert.equal(visual('connected','verified'),'connected');
+ assert.equal(visual('connected','checking',5678),'checking');
+ assert.equal(visual('connected','verified',5678),'connected');
+ assert.equal(visual('disconnecting','verified',5678),'disconnecting');
+ assert.equal(visual('disconnected','unknown',5678),'disconnected');
+ assert.equal(visual('connected','checking',5678),'checking');
+ assert.equal(visual('connected','verified',null),'connected');
+ assert.equal(visual('connected','checking',null),'checking');
+ assert(app.includes("if(unhealthy){$('status-label').className='status connecting';$('protocol-secure').hidden=true"));
 });

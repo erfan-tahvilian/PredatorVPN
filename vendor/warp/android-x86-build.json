@@ -1,0 +1,34 @@
+{
+  "target": "android-x86",
+  "triple": "i686-linux-android",
+  "entry": "aether",
+  "format": "elf",
+  "machine": 3,
+  "android_abi": "x86",
+  "cargo": [
+    "cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "--bin",
+    "aether",
+    "--jobs",
+    "2",
+    "--target",
+    "i686-linux-android"
+  ],
+  "distributionApproved": false,
+  "network": "offline",
+  "ndkEnvSource": "cargo ndk-env 4.1.2; NDK 28.0.13004108; Ninja; explicit resource dir; verified rustfmt 1.11.0",
+  "sourceCommit": "f129cc45ae1a190ea3546d4a571a3db4a52babfe",
+  "sourceSha256": "34f50074515f4442a4feec227a2e9b120c13f831fff24f1e2c639b721dd533b7",
+  "archive": "local-warp-android-x86.tar.gz",
+  "archiveBytes": 4840229,
+  "archiveSha256": "380acefcb4aa9554350617199411157c98dc531fcacb9352e2e3b2fab55fc0dd",
+  "files": {
+    "aether": "ef665c71ac786c38ad034c3528c694929c855e1a4c67899dc745a2b9fcf9af5a",
+    "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+    "LICENSES/THIRD-PARTY-NOTICES.txt": "d46b52e2ad098e5f7cd44e6f15695f311fa6a672ea600fda04c744d2b09a65fb"
+  }
+}

@@ -4,10 +4,10 @@ name: macOS build
 on:
   push:
     branches: [main]
-    paths: ['desktop/h3/**', 'src/**', 'assets/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', '.github/workflows/macos.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
+    paths: ['vendor/warp/**', 'desktop/h3/**', 'src/**', 'assets/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', '.github/workflows/macos.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
   pull_request:
     branches: [main]
-    paths: ['desktop/h3/**', 'src/**', 'assets/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', '.github/workflows/macos.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
+    paths: ['vendor/warp/**', 'desktop/h3/**', 'src/**', 'assets/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'package*.json', 'release-notes.json', 'scripts/**', '!scripts/*android*', '.github/workflows/macos.yml', '!scripts/check-version.cjs', '!scripts/build-readme-workspace.py', '!scripts/capture-readme-v205.cjs', '!scripts/readme-preview-preload.cjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,7 @@ jobs:
             runner: macos-15
     runs-on: ${{ matrix.runner }}
     env:
+      PREDATOR_REQUIRE_BUNDLED_WARP: '1'
       FOX_TARGET_ARCH: ${{ matrix.arch }}
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
@@ -31,6 +32,10 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Require qualified WARP for every release architecture
+        run: node -e "require('./src/lib/warp-qualification.cjs').assertReleaseQualification(require('./licenses/aether-engine.lock.json'))"
+      - name: Stage exact qualified bundled WARP helper
+        run: python scripts/fetch-warp-candidate.py "darwin-$FOX_TARGET_ARCH" --qualified
       - run: npm ci
       - run: npm run engine:mac
         env:

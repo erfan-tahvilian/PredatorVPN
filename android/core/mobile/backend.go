@@ -95,8 +95,9 @@ func migrateBootstrapSubscriptions(settings object) {
   if len(selected)>0 {if first,ok:=selected[0].(string);ok{settings["bootstrapSubUrl"]=first}}
 }
 
+func validInterfaceLanguage(v any)bool{value,ok:=v.(string);return ok&&(value=="en"||value=="fa"||value=="ja")}
 func defaults() object {
-	return object{"transport": "auto", "theme": "system", "accentColor": "orange", "proxyOnly": false, "bind": "127.0.0.1", "socksPort": 1080, "doh": "automatic", "customDns": "", "edge": "", "exitCheck": true, "excludedApps": []any{}, "upstream": object{"enabled": false, "type": "socks5", "host": "", "port": 1080, "username": "", "password": ""}, "serverId": "REC", "subscriptionsEnabled":false, "accountRecoveryEnabled":false, "splitTunnelingEnabled":true, "bootstrapSubUrl": defaultBootstrapSubscription, "bootstrapSubUrls": []any{defaultBootstrapSubscription}}
+	return object{"lanAccess":true, "bypassDomains":[]any{}, "bypassCidrs":[]any{}, "automaticUpdates": true, "language":"en", "transport": "auto", "warpMode":"off", "ipPreference":"auto", "theme": "system", "accentColor": "orange", "proxyOnly": false, "bind": "127.0.0.1", "lanProxyPassword":"", "socksPort": 1080, "httpProxyEnabled":false, "httpProxyPort":1081, "mtu": 1500, "doh": "automatic", "customDns": "", "edge": "", "exitCheck": true, "excludedApps": []any{}, "upstream": object{"enabled": false, "type": "socks5", "host": "", "port": 1080, "username": "", "password": ""}, "serverId": "REC", "favoriteLocations": []any{}, "recentLocations": []any{}, "preferredCountries": []any{}, "subscriptionsEnabled":false, "accountRecoveryEnabled":false, "splitTunnelingEnabled":true, "splitMode":"exclude", "bootstrapSubUrl": defaultBootstrapSubscription, "bootstrapSubUrls": []any{defaultBootstrapSubscription}}
 }
 
 type Backend struct {
@@ -118,11 +119,15 @@ type Backend struct {
 	connection                                       string
 	platform                                         string
 	started                                          int64
-	exit, quota                                      object
+	exit, quota, health                              object
 	lastError                                        string
 	busy, pinging, systemDark                        bool
+ checkingConnection bool
 	pingingIDs                                       []string
 	tunnel                                           *proxyTunnel
+ warpBundle *warpBundle
+ warpOwned *warpProcess
+ warpStarting bool
 	cancel                                           context.CancelFunc
 	epoch                                            uint64
 	pingCancel                                       context.CancelFunc
@@ -177,7 +182,7 @@ func NewBackend(host Host, vault string) *Backend {
 	}}
 	b.dialer = &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second, Control: control, Resolver: resolver}
 	jar, _ := cookiejar.New(nil)
-	b.client = &http.Client{Timeout: 30 * time.Second, Jar: jar, Transport: &http.Transport{DialContext: b.dialProvider, TLSClientConfig: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}, ForceAttemptHTTP2: true}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	b.client = &http.Client{Timeout: 30 * time.Second, Jar: jar, Transport: &http.Transport{DialContext: b.dialProvider, TLSClientConfig: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}, TLSHandshakeTimeout: 8*time.Second, ResponseHeaderTimeout: 12*time.Second, ForceAttemptHTTP2: true}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return b
 }
 func (b *Backend) snapshotLocked() object {
@@ -185,12 +190,15 @@ func (b *Backend) snapshotLocked() object {
 	u := obj(s, "upstream")
 	u["hasPassword"] = str(u, "password") != ""
 	u["password"] = ""
-	var active any
+	s["hasLanProxyPassword"]=str(s,"lanProxyPassword")!=""
+	s["lanProxyPassword"]=""
+	var active,udp any
 	b.observeTrafficLocked()
 	up, down := int64(num(b.sessionTraffic, "up")), int64(num(b.sessionTraffic, "down"))
 	if b.tunnel != nil {
 		if b.connection == "connected" {
 			active = b.tunnel.server
+ udp=b.tunnel.udpStats.snapshot()
 		}
 
 	}
@@ -198,7 +206,7 @@ func (b *Backend) snapshotLocked() object {
 	if b.auth != nil {
 		email = str(b.auth, "email")
 	}
-	return object{"accounts": b.publicAccountsLocked(), "activeAccountId": b.activeAccountID, "accountPreferences": copyObject(b.accountPreferences), "totalTraffic": copyObject(b.totalTraffic), "sessionDuration": num(b.sessionTraffic, "duration"), "protocol": b.protocolLocked(), "version": appVersion, "platform": b.platform, "settings": s, "signedIn": b.auth != nil, "email": email, "servers": b.servers, "logs": b.logs, "latencies": b.latencies, "pinging": b.pinging, "pingingIds": b.pingingIDs, "activeServer": active, "connection": b.connection, "startedAt": b.started, "exit": b.exit, "quota": b.quota, "lastError": b.lastError, "up": up, "down": down, "busy": b.busy, "systemDark": b.systemDark}
+	return object{"accounts": b.publicAccountsLocked(), "activeAccountId": b.activeAccountID, "accountPreferences": copyObject(b.accountPreferences), "totalTraffic": copyObject(b.totalTraffic), "sessionDuration": num(b.sessionTraffic, "duration"), "protocol": b.protocolLocked(), "warpAvailable": b.warpBundle!=nil, "warpActive": b.connection=="connected"&&b.tunnel!=nil&&b.tunnel.warpProcess!=nil&&b.tunnel.warpProcess.ready.Load(), "version": appVersion, "platform": b.platform, "settings": s, "signedIn": b.auth != nil, "email": email, "servers": b.servers, "logs": b.logs, "latencies": b.latencies, "pinging": b.pinging, "pingingIds": b.pingingIDs, "activeServer": active, "health": copyObject(b.health), "udp":udp, "connection": b.connection, "startedAt": b.started, "exit": b.exit, "quota": b.quota, "lastError": b.lastError, "up": up, "down": down, "busy": b.busy, "systemDark": b.systemDark}
 }
 func (b *Backend) Snapshot() string {
 	b.mu.Lock()
@@ -231,15 +239,34 @@ func (b *Backend) save() error {
 }
 func (b *Backend) setAuth(auth object) error { return b.addAccount(auth) }
 func validate(s object) error {
+ if _,ok:=s["warpMode"];!ok{s["warpMode"]="off"}
+ if str(s,"warpMode")!="auto"&&str(s,"warpMode")!="off"{return errors.New("Invalid WARP preference")}
+ delete(s,"warpBackupEnabled");delete(s,"warpBackupPort")
+	if _,ok:=s["splitMode"];!ok{s["splitMode"]="exclude"}
+	if str(s,"splitMode")!="include"&&str(s,"splitMode")!="exclude"{return errors.New("Invalid VPN routing mode")}
+	if _,ok:=s["httpProxyEnabled"];!ok{s["httpProxyEnabled"]=false}
+	if _,ok:=s["httpProxyPort"];!ok{s["httpProxyPort"]=1081}
+	if _,ok:=s["httpProxyEnabled"].(bool);!ok{return errors.New("Invalid HTTP proxy setting")}
+	p:=num(s,"httpProxyPort");if p<1||p>65535||p!=float64(int(p))||yes(s,"httpProxyEnabled")&&p==num(s,"socksPort"){return errors.New("HTTP proxy needs a valid port different from SOCKS5")}
+	if _,ok:=s["lanProxyPassword"];!ok{s["lanProxyPassword"]=""}
+	if password,ok:=s["lanProxyPassword"].(string);!ok||!validLANPassword(password){return errors.New("LAN proxy password must be 12 to 255 UTF-8 bytes with no control characters")}
+	if err:=normalizeRoutingPreferences(s);err!=nil{return err}
+	if _, ok := s["automaticUpdates"]; !ok { s["automaticUpdates"] = true }
+	if _, ok := s["automaticUpdates"].(bool); !ok { return errors.New("Invalid update preference") }
+ if _,ok:=s["language"];!ok{s["language"]="en"};if !validInterfaceLanguage(s["language"]){return errors.New("Invalid interface language")}
+	normalizeLocationPreferences(s)
     migrateBootstrapSubscriptions(s)
 	if str(s, "transport") == "" {
 		s["transport"] = "auto"
 	}
 	switch str(s, "transport") {
-	case "auto", "h2", "h3":
+	case "auto", "h2", "h3", "h1":
 	default:
 		return errors.New("Invalid connection protocol")
 	}
+	if _, ok := s["mtu"]; !ok { s["mtu"] = 1500 }
+	mtu := num(s, "mtu")
+	if mtu < 1280 || mtu > 1500 || mtu != float64(int(mtu)) { return errors.New("MTU must be an integer between 1280 and 1500 bytes") }
 	s["exitCheck"] = true // Exit verification cannot be disabled by saved preferences.
 	switch str(s, "theme") {
 	case "dark", "light", "system":
@@ -325,12 +352,17 @@ func (b *Backend) Call(channel, argsJSON string) string {
 	if channel == "state" {
 		return "{\"ok\":true,\"data\":" + b.Snapshot() + "}"
 	}
+	// Native service only; intentionally absent from the WebView allowlist.
+ if channel=="networkChanged"{if len(args)!=1{return envelope(nil,errors.New("Invalid network event"))};online,ok:=args[0].(bool);if !ok{return envelope(nil,errors.New("Invalid network event"))};b.networkChanged(online);return envelope(nil,nil)}
 	if channel == "cancel" || channel == "disconnect" {
 		b.Disconnect()
 		return envelope(nil, nil)
 	}
 	// Public catalog refresh does not mutate authentication and must not block
 	// local account selection behind a slow network request.
+	if channel == "exit" {
+ result,err:=b.manualConnectionCheck(func(ctx context.Context,t *proxyTunnel)(object,error){return t.exit(ctx,expectedLocationCountry(t.server))});return envelope(result,err)
+ }
 	if channel == "servers" {
 		result, err := b.refreshServers(context.Background())
 		return envelope(result, err)
@@ -362,6 +394,7 @@ func (b *Backend) Call(channel, argsJSON string) string {
 		result, err := b.testSubscriptionConnectivity(context.Background())
 		return envelope(result, err)
 	}
+	if channel == "cancelPing" { b.stopPings(); return envelope(nil,nil) }
 	if channel == "ping" {
 		id := ""
 		if len(args) > 0 {
@@ -385,6 +418,11 @@ func (b *Backend) Call(channel, argsJSON string) string {
 	var err error
 	ctx := context.Background()
 	switch channel {
+	// File picker passes encrypted bytes internally; these channels are not exposed to WebView.
+	case "nativeBackupExport":
+		include,ok:=arg(1).(bool);if !ok {err=errors.New("Invalid backup request");break};result,err=b.exportPortableBackup(text(0),include,text(2))
+	case "nativeBackupPreview","nativeBackupRestore":
+		result,err=b.restorePortableBackup(text(0),text(1),channel=="nativeBackupRestore")
 	case "servers":
 		result, err = b.refreshServers(ctx)
 	case "login":
@@ -401,21 +439,9 @@ func (b *Backend) Call(channel, argsJSON string) string {
 		b.pending = nil
         b.resetAccountProxy()
 	case "accountPreferences":
-		auto, ok := arg(0).(bool)
-		if !ok {
-			err = errors.New("Invalid account preference")
-			break
-		}
-		b.mu.Lock()
-		old := b.accountPreferences["autoSwitch"]
-		b.accountPreferences["autoSwitch"] = auto
-		b.mu.Unlock()
-		err = b.save()
-		if err != nil {
-			b.mu.Lock()
-			b.accountPreferences["autoSwitch"] = old
-			b.mu.Unlock()
-		}
+ b.mu.Lock();old:=b.accountPreferences;next,e:=updateAccountPreferences(old,arg(0));if e==nil{b.accountPreferences=next};b.mu.Unlock()
+ if e!=nil{err=e;break};err=b.save();if err!=nil{b.mu.Lock();b.accountPreferences=old;b.mu.Unlock()}
+
 	case "selectAccount":
 		b.resetAccountProxy()
 		b.mu.Lock()
@@ -444,8 +470,11 @@ func (b *Backend) Call(channel, argsJSON string) string {
 			u["password"] = str(obj(old, "upstream"), "password")
 		}
 		delete(s, "clearUpstreamPassword")
+		delete(s,"hasLanProxyPassword")
+		s["lanProxyPassword"]=str(old,"lanProxyPassword")
 		if err = validate(s); err == nil {
 			b.mu.Lock()
+			for _, key := range []string{"favoriteLocations","recentLocations","preferredCountries","automaticUpdates","locationSort","language"} { s[key] = b.settings[key] }
 			b.settings = s
 			// Settings may change consent or proxy sources: discard any cached route.
 			b.fxaProxyNode = nil
@@ -460,6 +489,76 @@ func (b *Backend) Call(channel, argsJSON string) string {
 				b.mu.Unlock()
 			}
 		}
+	case "appPreference":
+		value:=arg(1);key:=text(0);_,boolOK:=value.(bool)
+ if !(key=="automaticUpdates"&&boolOK||key=="language"&&validInterfaceLanguage(value)){err=errors.New("Invalid application preference");break}
+		b.mu.Lock()
+		previous:=b.settings
+		next:=copyObject(previous)
+		next[key]=value
+		b.settings=next
+		b.mu.Unlock()
+		if err=b.save();err!=nil { b.mu.Lock();b.settings=previous;b.mu.Unlock() }
+	case "quickTransport":
+ value:=text(0);if value!="auto"&&value!="h2"&&value!="h3"{err=errors.New("Invalid transport");break}
+ b.mu.Lock();if b.connection!="disconnected"||b.busy||b.pingCancel!=nil{b.mu.Unlock();err=errors.New("Disconnect and wait for current operations before changing transport");break};previous:=b.settings;next:=copyObject(previous);next["transport"]=value;b.settings=next;b.mu.Unlock()
+ if err=b.save();err!=nil{b.mu.Lock();b.settings=previous;b.mu.Unlock()}else if str(previous,"transport")!=value{b.mu.Lock();b.latencies=map[string]any{};b.mu.Unlock()}
+	case "testUpstream":
+		result,err=b.testUpstreamProxy()
+	case "setLanProxyPassword":
+		password,ok:=arg(0).(string)
+		if !ok||!validLANPassword(password){err=errors.New("LAN proxy password must be 12 to 255 UTF-8 bytes with no control characters");break}
+		b.mu.Lock()
+		if b.connection!="disconnected"||b.busy||b.pingCancel!=nil{err=errors.New("Disconnect before changing LAN proxy credentials");b.mu.Unlock();break}
+		previous:=b.settings
+		next:=copyObject(previous);next["lanProxyPassword"]=password;b.settings=next;b.mu.Unlock()
+		if err=b.save();err!=nil{b.mu.Lock();b.settings=previous;b.mu.Unlock()}
+	case "connectionMode":
+		b.mu.Lock()
+		if b.connection!="disconnected" || b.busy || b.pingCancel!=nil { err=errors.New("Disconnect and wait for current operations before changing connection mode"); b.mu.Unlock(); break }
+		previous:=b.settings
+		next:=copyObject(previous)
+		mode:=text(0)
+		switch mode {
+		case "all": next["proxyOnly"]=false; next["splitTunnelingEnabled"]=false
+		case "selected": next["proxyOnly"]=false; next["splitTunnelingEnabled"]=true; next["splitMode"]="include"
+		case "exclude": next["proxyOnly"]=false; next["splitTunnelingEnabled"]=true; next["splitMode"]="exclude"
+		case "proxy": next["proxyOnly"]=true
+		default: err=errors.New("Unknown connection mode")
+		}
+		if err==nil { err=validate(next) }; if err==nil { b.settings=next }
+		b.mu.Unlock()
+		if err==nil { if err=b.save();err!=nil { b.mu.Lock();b.settings=previous;b.mu.Unlock() } }
+	case "splitApps":
+		b.mu.Lock()
+		if b.connection != "disconnected" || b.busy { err = errors.New("Disconnect before importing apps") } else {
+			previous := b.settings
+			next := copyObject(previous)
+			values, ok := arg(0).([]any)
+			if !ok || len(values)>100 { err = errors.New("Invalid app list") } else {
+				apps := []any{}
+				seen := map[string]bool{}
+				for _, v := range values { name, ok := v.(string); if !ok || len(name)>255 || !packageName.MatchString(name) { err = errors.New("Invalid Android package name"); break }; if !seen[name] { apps=append(apps,name);seen[name]=true } }
+				if err==nil && yes(next,"splitTunnelingEnabled") && str(next,"splitMode")=="include" && len(apps)==0 { err=errors.New("Select at least one app in selected-app mode") }
+				if err==nil { next["excludedApps"]=apps; b.settings=next; result=apps }
+			}
+			b.mu.Unlock()
+			if err==nil { if err=b.save();err!=nil { b.mu.Lock();b.settings=previous;b.mu.Unlock() } }
+			break
+		}
+		b.mu.Unlock()
+	case "locationPreferences":
+		b.mu.Lock()
+		if text(0) == "countries" && b.connection != "disconnected" { err = errors.New("Disconnect before changing preferred countries") } else {
+			previous := b.settings
+			next := copyObject(previous)
+			err = changeLocationPreferences(next,b.servers,text(0),arg(1))
+			if err == nil { b.settings = next }
+			b.mu.Unlock()
+			if err == nil { if err = b.save(); err != nil { b.mu.Lock(); b.settings = previous; b.mu.Unlock() } }
+			break
+		}
+		b.mu.Unlock()
 	case "locationSort":
 		mode := text(0)
 		if mode != "ping-asc" && mode != "ping-desc" && mode != "name-asc" && mode != "name-desc" {
@@ -523,28 +622,6 @@ func (b *Backend) Call(channel, argsJSON string) string {
 	case "connect":
 		err = b.connect()
 		result = b.EngineConfig()
-	case "exit":
-		b.mu.Lock()
-		t := b.tunnel
-		id := str(b.settings, "serverId")
-		b.mu.Unlock()
-		if t == nil {
-			err = errors.New("Connect first")
-		} else {
-			expected := ""
-			if id != "REC" {
-				expected = str(t.server, "code")
-			}
-			result, err = t.exit(ctx, expected)
-			if err == nil {
-				b.mu.Lock()
-				if b.tunnel == t {
-					b.exit = result.(object)
-				}
-				b.mu.Unlock()
-				go b.refreshAddresses(t)
-			}
-		}
 	case "clearLogs":
 		b.mu.Lock()
 		b.logs = []object{}
@@ -555,33 +632,66 @@ func (b *Backend) Call(channel, argsJSON string) string {
 	b.emit()
 	return envelope(result, err)
 }
-func (b *Backend) connect() error {
+func (b *Backend) connect() error { return b.connectAttempt(nil) }
+
+// Native service only: return the generation allocated by this exact
+// attempt, not a later snapshot that might belong to another connection.
+func (b *Backend) ConnectNative() (int64,error) {
+ b.action.Lock()
+ defer b.action.Unlock()
+ var epoch uint64
+ if err:=b.connectAttempt(&epoch);err!=nil{return 0,err}
+ if !b.NativeAttemptCurrent(int64(epoch)){return 0,context.Canceled}
+ return int64(epoch),nil
+}
+func (b *Backend) NativeAttemptCurrent(epoch int64) bool {
+ b.mu.Lock();defer b.mu.Unlock()
+ return epoch>0&&b.epoch==uint64(epoch)&&b.tunnel!=nil&&b.tunnel.ctx.Err()==nil&&(b.connection=="connecting"||b.connection=="connected")
+}
+func (b *Backend) ReadyNative(epoch int64) bool {
+ if epoch<=0{return false}
+ expected:=uint64(epoch)
+ return b.readyAt(&expected)
+}
+func (b *Backend) FailedNative(epoch int64,message string) {
+ if epoch<=0{return}
+ expected:=uint64(epoch);b.stopAt(nil,&expected,message)
+}
+func (b *Backend) connectAttempt(allocated *uint64) (err error) {
 	b.stopPings()
 	b.mu.Lock()
 	if b.connection != "disconnected" {
 		b.mu.Unlock()
 		return errors.New("A connection is already active")
 	}
+	if b.warpStarting {b.mu.Unlock();return errors.New("Previous WARP startup requires cleanup")}
+	if b.warpOwned!=nil {
+		select{case <-b.warpOwned.done:b.warpOwned=nil;default:b.mu.Unlock();return errors.New("Previous WARP process requires cleanup")}
+	}
 	b.epoch++
 	epoch := b.epoch
+	if allocated!=nil{*allocated=epoch}
 	ctx, cancel := context.WithCancel(context.Background())
 	b.cancel = cancel
 	b.connection = "connecting"
+ b.health=nil
 	b.busy = true
 	b.lastError = ""
 	s := copyObject(b.settings)
 	b.mu.Unlock()
 	b.emit()
+	b.log("info", "Connection attempt started")
 	complete := false
 	defer func() {
-		b.mu.Lock()
-		b.busy = false
-		b.mu.Unlock()
-		if !complete {
-			b.Disconnect()
-		}
-		b.emit()
-	}()
+  // Native admission owns this generation even when connection preparation
+  // fails before Java receives its token. Preserve the error only for it.
+  if allocated!=nil && err!=nil && !complete {
+   b.stopAt(nil,&epoch,err.Error())
+   return
+  }
+  b.finishConnect(epoch,complete)
+ }()
+	if err:=requireLANPassword(s);err!=nil{return err}
 	if !yes(s, "proxyOnly") && yes(s, "splitTunnelingEnabled") && str(s, "splitMode") == "include" && len(list(s, "excludedApps")) == 0 {
 		return errors.New("No apps selected. Choose at least one app in Settings > Split tunneling before connecting.")
 	}
@@ -595,132 +705,150 @@ func (b *Backend) connect() error {
 		var err error
 		servers, err = b.refreshServers(ctx)
 		if err != nil {
+			if ctx.Err()==nil { b.log("warn","Connection stage: location catalog unavailable") }
 			return err
 		}
 	}
 	token, headers, err := b.prepareAccount(ctx, "")
 	if err != nil {
+		if ctx.Err()==nil { b.log("warn","Connection stage: account preparation failed") }
 		return err
 	}
 	b.mu.Lock()
 	b.quota = object{"limit": headers.Get("x-quota-limit"), "remaining": headers.Get("x-quota-remaining"), "reset": headers.Get("x-quota-reset")}
 	b.mu.Unlock()
-	if str(s, "serverId") == "REC" {
-		recommended := []object{}
-		for _, server := range servers {
-			if str(server, "code") == "REC" {
-				recommended = append(recommended, server)
-			}
-		}
-		if len(recommended) > 0 {
-			servers = recommended
-		}
-	}
+	b.mu.Lock()
+	latencies := copyObject(b.latencies)
+	b.mu.Unlock()
+	servers = orderedLocationCandidates(servers,s,latencies,millis())
+	if len(servers)==0 && str(s,"serverId")=="REC" && len(list(s,"preferredCountries"))>0 { return errors.New("No preferred country is available. Update preferred countries or choose a location manually") }
 
-	attempts := 0
-	for _, server := range servers {
-		if str(s, "serverId") != "REC" && str(s, "serverId") != str(server, "id") {
-			continue
-		}
-		attempts++
-		if attempts > 5 {
-			break
-		}
-		t := newTunnel(b, s, server, token, ctx)
-		if err = t.start(); err != nil {
-			b.log("error", "Tunnel to "+locationLabel(server)+" failed: "+err.Error())
-			t.close()
-			continue
-		}
-		var exit object
-		{ // Always verify the authenticated tunnel before accepting the connection.
-			expected := ""
-			if str(s, "serverId") != "REC" {
-				expected = str(server, "code")
+	runCandidates:=func(settings object,limit int,warp *warpProcess)([]error,bool){
+		failures:=[]error{}
+		for i,server:=range servers {
+			if ctx.Err()!=nil||i>=limit{break}
+			t:=newProviderUDPTunnel(b,settings,server,token,ctx)
+			if err=t.start();err!=nil{
+				if ctx.Err()==nil{b.log("warn","Connection stage: tunnel startup failed")}
+				t.close();failures=append(failures,err);if warp!=nil&&!warpNetworkFailure(err){return failures,false};continue
 			}
-			exit, err = t.exit(ctx, expected)
-			if err != nil {
-				t.close()
-				continue
+			exit,e:=t.exit(ctx,expectedLocationCountry(server))
+			if e!=nil{
+				err=e;if ctx.Err()==nil{b.log("warn","Connection stage: tunnel HTTPS verification failed")}
+				t.close();failures=append(failures,e);if warp!=nil&&!warpNetworkFailure(e){return failures,false};continue
 			}
+			if warp!=nil&&!warp.ready.Load(){t.close();err=errors.New("Bundled WARP lost readiness");return append(failures,err),false}
+			if yes(settings,"httpProxyEnabled"){
+				local,proxyErr:=startLocalHTTPProxy(t.ctx,int(num(settings,"httpProxyPort")),t.open)
+				if proxyErr!=nil{t.close();err=proxyErr;return append(failures,err),false}
+				if !t.track(local){t.close();err=context.Canceled;return append(failures,err),false}
+			}
+			b.mu.Lock()
+			if b.epoch!=epoch||ctx.Err()!=nil{b.mu.Unlock();t.close();err=context.Canceled;return append(failures,err),false}
+			if warp!=nil{
+				if !warp.ready.Load(){b.mu.Unlock();t.close();err=errors.New("Bundled WARP lost readiness");return append(failures,err),false}
+				t.warpProcess=warp
+			}
+			b.tunnel=t;b.exit=exit;b.mu.Unlock()
+			complete=true
+			b.log("info",strings.ToUpper(t.protocolName())+" tunnel ready")
+			if warp!=nil{
+				go func(){
+					select{case <-t.ctx.Done():return;case <-warp.lost:}
+					if t.ctx.Err()==nil{b.failTunnel(t,"Bundled WARP lost its tunnel")}
+				}()
+			}
+			if yes(settings,"proxyOnly"){b.readyAt(&epoch)}
+			return failures,true
 		}
-		b.mu.Lock()
-		if b.epoch != epoch {
-			b.mu.Unlock()
-			t.close()
-			return errors.New("Connection cancelled")
-		}
-		b.tunnel = t
-		b.exit = exit
-		b.mu.Unlock()
-		complete = true
-		b.log("info", strings.ToUpper(t.protocolName())+" tunnel ready · "+locationLabel(server))
-		if yes(s, "proxyOnly") {
-			b.Ready()
-		}
-		return nil
+		return failures,false
 	}
+	failures,connected:=runCandidates(s,5,nil)
+	if connected{return nil}
+	if mayTryBundledWarp(s,failures,ctx){
+		warp,warpErr:=b.beginBundledWarp(ctx,epoch)
+		if warpErr==nil&&warp!=nil{
+			b.log("info","Trying bundled WARP after a network-path failure")
+			if _,connected=runCandidates(warpSettings(s,warp),2,warp);connected{return nil}
+		}else if warpErr!=nil{err=warpErr}
+	}
+	if ctx.Err()!=nil { return ctx.Err() }
+	b.log("warn","Connection stage: no verified tunnel")
 	if err == nil {
 		err = errors.New("No location could be reached")
 	}
 	return err
 }
 
+// Complete only the generation that started this attempt. Direct native
+// cancellation can advance epoch while a provider call is still unwinding.
+func (b *Backend) finishConnect(epoch uint64, complete bool) {
+ if !complete {
+  b.stopAt(nil, &epoch, "")
+  return
+ }
+ b.mu.Lock()
+ if b.epoch!=epoch { b.mu.Unlock(); return }
+ b.busy=false
+ b.mu.Unlock()
+ b.emit()
+}
+
 // Ready is called only after the platform VPN engine has started.
-func (b *Backend) Ready() {
-	b.mu.Lock()
-	if b.tunnel == nil || b.connection != "connecting" {
-		b.mu.Unlock()
-		return
-	}
+func (b *Backend) Ready() { b.readyAt(nil) }
+func (b *Backend) readyAt(expected *uint64) bool {
+ b.mu.Lock()
+ if expected!=nil&&b.epoch!=*expected {b.mu.Unlock();return false}
+ if expected!=nil&&b.tunnel!=nil&&b.connection=="connected"&&b.tunnel.ctx.Err()==nil {b.mu.Unlock();return true}
+ if b.tunnel == nil || b.tunnel.ctx.Err()!=nil || (b.tunnel.warpProcess!=nil&&!b.tunnel.warpProcess.ready.Load()) || b.connection != "connecting" {
+  b.mu.Unlock()
+  return false
+ }
 	t := b.tunnel
 	b.connection = "connected"
+ b.health=object{"state":"unknown","checkedAt":nil}
+ if str(b.exit,"ip")!=""{b.health=object{"state":"verified","checkedAt":millis()}}
+	recordRecentLocation(b.settings,t.server)
 	b.started = millis()
 	b.sessionTraffic = object{"up": 0, "down": 0, "duration": 0}
 	b.lastUp = 0
 	b.lastDown = 0
 	b.mu.Unlock()
+	if err := b.save(); err != nil { b.log("warn","Recent locations could not be saved") }
 	b.log("info", "Connected · Predator VPN is active")
 	go b.checkpointTraffic(t)
 	go b.renew(t)
 	go t.monitor()
 	go b.refreshAddresses(t)
+	return true
 }
 func (b *Backend) renew(t *proxyTunnel) {
-	ticker := time.NewTicker(time.Minute)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-t.ctx.Done():
-			return
-		case <-ticker.C:
-		}
-		b.mu.Lock()
-		active := b.connection == "connected" && b.tunnel == t
-		b.mu.Unlock()
-		if !active || t == nil {
-			return
-		}
-		if t.expiry.Load() > time.Now().Unix()+120 {
-			continue
-		}
-		b.action.Lock()
-		renewID := b.accountID(t.ctx)
-		token, headers, err := b.pass(context.WithValue(t.ctx, accountContextKey{}, renewID))
-		if err == nil {
-			t.setToken(token)
-		}
-		b.action.Unlock()
-		if quotaEmpty(quotaHeaders(headers)) {
-			go b.rejectedAccount(t, 429, headers, renewID)
-			return
-		}
-		if err != nil {
-			b.failTunnel(t, "Proxy pass renewal failed. Reconnect after checking your account.")
-			return
-		}
-		b.log("info", "Proxy pass renewed")
-	}
+ timer:=time.NewTimer(time.Minute);defer timer.Stop()
+ failures:=0
+ for{
+  select{case <-t.ctx.Done():return;case <-timer.C:}
+  b.action.Lock()
+  b.mu.Lock()
+  active:=b.connection=="connected"&&b.tunnel==t&&t.ctx.Err()==nil
+  id:=b.activeAccountID
+  b.mu.Unlock()
+  if !active{b.action.Unlock();return}
+  if t.expiry.Load()>time.Now().Unix()+120{b.action.Unlock();failures=0;timer.Reset(time.Minute);continue}
+  token,headers,err:=b.pass(context.WithValue(t.ctx,accountContextKey{},id))
+  b.mu.Lock();active=b.connection=="connected"&&b.tunnel==t&&b.activeAccountID==id&&t.ctx.Err()==nil;b.mu.Unlock()
+  if !active{b.action.Unlock();return}
+  if err==nil&&token!=""{t.setToken(token);b.recordQuota(id,quotaHeaders(headers))}
+  b.action.Unlock()
+  if quotaEmpty(quotaHeaders(headers)){go b.rejectedAccount(t,429,headers,id);timer.Reset(time.Minute);continue}
+  if err!=nil||token==""{
+   failures++
+   if failures==1{b.log("warn","Proxy pass renewal temporarily unavailable. Keeping existing VPN routes while retrying.")}
+   timer.Reset(renewalRetryDelay(failures));continue
+  }
+  failures=0
+  b.log("info","Proxy pass renewed")
+  timer.Reset(time.Minute)
+ }
 }
 func (b *Backend) Failed(message string) {
 	b.stop(nil, message)
@@ -732,21 +860,27 @@ func (b *Backend) failTunnel(t *proxyTunnel, message string) {
 	b.stop(t, message)
 }
 func (b *Backend) stop(expected *proxyTunnel, message string) {
+ b.stopAt(expected,nil,message)
+}
+func (b *Backend) stopAt(expected *proxyTunnel, epoch *uint64, message string) {
 	b.mu.Lock()
-	if expected != nil && b.tunnel != expected {
+	if (epoch!=nil && b.epoch!=*epoch)||(expected != nil && b.tunnel != expected) {
 		b.mu.Unlock()
 		return
 	}
 	if message != "" {
 		b.lastError = message
 	}
+	cancelledAttempt:=epoch==nil&&expected==nil&&message==""&&b.connection=="connecting"
 	b.observeTrafficLocked()
 	b.epoch++
 	cancel := b.cancel
 	b.cancel = nil
 	t := b.tunnel
+	ownedWarp:=b.warpOwned
 	b.tunnel = nil
 	b.connection = "disconnected"
+ b.health=nil
 	b.started = 0
 	b.exit = nil
 	b.busy = false
@@ -754,8 +888,12 @@ func (b *Backend) stop(expected *proxyTunnel, message string) {
 	if cancel != nil {
 		cancel()
 	}
+	if cancelledAttempt { b.log("info","Connection attempt cancelled") }
+	if t != nil {t.close()}
+	if ownedWarp!=nil {
+		if closeErr:=ownedWarp.Close();closeErr!=nil{b.log("warn","Bundled WARP shutdown unconfirmed")}
+	}
 	if t != nil {
-		t.close()
 		b.log("info", "Disconnected · Device routes restored")
 	}
 	if err := b.save(); err != nil {
@@ -769,6 +907,7 @@ func (b *Backend) stop(expected *proxyTunnel, message string) {
 func (b *Backend) EngineConfig() string {
 	b.mu.Lock()
 	s := copyObject(b.settings)
+	generalUDPCandidate := b.tunnel != nil && b.tunnel.ctx.Err()==nil && b.tunnel.udpFlowOpener != nil
 	b.mu.Unlock()
 	providers := map[string]string{"cloudflare": "cloudflare-dns.com", "google": "dns.google", "quad9": "dns.quad9.net"}
 	dns := object{"tag": "private", "type": "https", "server": providers[str(s, "doh")], "path": "/dns-query", "detour": "fox"}
@@ -780,7 +919,7 @@ func (b *Backend) EngineConfig() string {
 	} else if str(s, "doh") == "off" {
 		dns = object{"tag": "private", "type": "udp", "server": b.host.DNSAddress(), "detour": "direct"}
 	}
-	c := object{"log": object{"level": "warn"}, "dns": object{"servers": []any{dns}, "final": "private", "strategy": "prefer_ipv4"}, "inbounds": []any{object{"type": "tun", "tag": "tun", "address": []string{"172.29.0.1/30", "fdfe:dcba:9876::1/126"}, "mtu": 1500, "auto_route": true, "stack": "mixed", "exclude_package": func() any { if yes(s,"splitTunnelingEnabled") {return s["excludedApps"]}; return []any{} }()}}, "outbounds": []any{object{"type": "socks", "tag": "fox", "server": "127.0.0.1", "server_port": s["socksPort"], "version": "5"}, object{"type": "direct", "tag": "direct"}}, "route": object{"auto_detect_interface": true, "final": "fox", "rules": []any{object{"action": "sniff"}, object{"protocol": "dns", "action": "hijack-dns"}, object{"ip_is_private": true, "action": "route", "outbound": "direct"}, object{"network": "udp", "action": "reject"}}}}
+	c := object{"log": object{"level": "warn"}, "dns": object{"servers": []any{dns}, "final": "private", "disable_cache":false, "disable_expire":false, "cache_capacity":4096, "strategy": mobileDNSStrategy(s)}, "inbounds": []any{object{"type": "tun", "tag": "tun", "address": []string{"172.29.0.1/30", "fdfe:dcba:9876::1/126"}, "mtu": func() int { if n := int(num(s, "mtu")); n >= 1280 && n <= 1500 { return n }; return 1500 }(), "auto_route": true, "stack": "mixed", "include_package": func() any { if yes(s,"splitTunnelingEnabled") && str(s,"splitMode")=="include" {return s["excludedApps"]}; return []any{} }(), "exclude_package": func() any { if yes(s,"splitTunnelingEnabled") && str(s,"splitMode")!="include" {return s["excludedApps"]}; return []any{} }()}}, "outbounds": []any{object{"type": "socks", "tag": "fox", "server": "127.0.0.1", "server_port": s["socksPort"], "version": "5"}, object{"type": "direct", "tag": "direct"}}, "route": object{"auto_detect_interface": true, "final": "fox", "rules": mobileRouteRulesWithUDP(s,generalUDPCandidate)}}
 	v, _ := json.Marshal(c)
 	return string(v)
 }
@@ -902,16 +1041,6 @@ func (b *Backend) ping(ctx context.Context, id string) error {
 	}
 	return nil
 }
-func (b *Backend) LogExport() string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	var out strings.Builder
-	for _, l := range b.logs {
-		fmt.Fprintf(&out, "%s [%s] %s\n", str(l, "time"), str(l, "level"), str(l, "message"))
-	}
-	return out.String()
-}
-
 // Address-family discovery is optional and never gates or tears down a VPN.
 func (b *Backend) refreshAddresses(t *proxyTunnel) {
 	b.mu.Lock()
@@ -928,7 +1057,7 @@ func (b *Backend) refreshAddresses(t *proxyTunnel) {
 	b.exit = pending
 	b.mu.Unlock()
 	b.emit()
-	ctx, cancel := context.WithTimeout(t.ctx, 8*time.Second)
+	ctx, cancel := context.WithTimeout(healthProbeContext(t.ctx), 8*time.Second)
 	defer cancel()
 	if str(base, "ip") == "" {
 		value, err := t.exit(ctx, "")

@@ -119,3 +119,11 @@ test('workflow changes remain eligible for their own build, and docs CI checks i
   assert(triggers('docs','push',[workflows.docs]));
   assert(triggers('docs','pull_request',[workflows.docs]));
 });
+
+test('Linux-specific icon resources trigger only the Linux build',()=>{
+ for(const event of ['push','pull_request']){
+  const files=['packaging/linux/icons/256x256.png'];
+  assert(triggers('linux',event,files));
+  for(const name of ['windows','macos','android'])assert.equal(triggers(name,event,files),false);
+ }
+});

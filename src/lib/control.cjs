@@ -84,7 +84,7 @@ class Control {
     // redirects are followed. Keep non-GET account API calls strict.
     const method = String(options.method || 'GET').toUpperCase();
     const redirect = options.redirect || ((method === 'GET' || method === 'HEAD') ? 'follow' : 'error');
-    const response = await this.transport(url, {...options, redirect, signal:AbortSignal.timeout(30000), headers:{...baseHeaders, ...incoming}});
+    const response = await this.transport(url, {...options, redirect, signal:options.cancelSignal?AbortSignal.any([options.cancelSignal,AbortSignal.timeout(30000)]):AbortSignal.timeout(30000), headers:{...baseHeaders, ...incoming}});
     for (const raw of response.headers.getSetCookie()) {
       const pair = raw.split(';')[0];
       const domain = (raw.match(/;\s*domain=([^;]+)/i)?.[1] || u.hostname).replace(/^\./,'');
@@ -101,19 +101,20 @@ class Control {
     }
     return response;
   }
-  async json(url, {method = 'GET', body, authorization, maxChallengeAttempts=5} = {}) {
+  async json(url, {method = 'GET', body, authorization, maxChallengeAttempts=5,signal} = {}) {
     // authorization may be a string or a zero-arg function. Functions are
     // evaluated per attempt so Hawk timestamps stay valid after a multi-second
     // challenge solve (OTP path).
     const buildOptions=()=>({
       method,
       body,
+      ...(signal?{cancelSignal:signal}:{}),
       headers:{
         'Content-Type':'application/json',
         ...(authorization?{Authorization:typeof authorization==='function'?authorization():authorization}:{}),
       },
     });
-    let response = await this.fetch(url, buildOptions());
+    signal?.throwIfAborted();let response = await this.fetch(url, buildOptions());signal?.throwIfAborted();
     // Fastly returns an EMPTY HTTP 406 from the account API while hosting its
     // interactive verification page on accounts.firefox.com. Checking only
     // the POST response body misses the real challenge entirely.
@@ -133,7 +134,7 @@ class Control {
         error.status=406;error.errno=data?.errno;
         throw error;
       }
-      try{await this.challenge();}
+      signal?.throwIfAborted();try{await this.challenge();signal?.throwIfAborted();}
       catch(cause){
         const detail=describeVerificationFailure(cause);
         const error=Error(detail.message);
@@ -156,7 +157,7 @@ class Control {
       error.code='ACCOUNT_PROVIDER_BLOCKED';error.status=406;
       throw error;
     }
-    const raw = await response.text();
+    const raw = await response.text();signal?.throwIfAborted();
     let data; try { data = JSON.parse(raw || '{}'); } catch { throw Error(`The service returned an invalid response (HTTP ${response.status}).`); }
     if (!response.ok) {
       const regionBlocked=response.status===451||data?.error==='unavailable_in_region';
@@ -363,26 +364,39 @@ function queueGuardianBootstrap(job){
   guardianBootstrapQueue=next.then(()=>undefined,()=>undefined);
   return next;
 }
+// A shared token refresh may safely finish (and save a rotated refresh token),
+// but a cancelled connection no longer waits for it or starts a provider read.
+function awaitSharedAuth(promise,signal){
+  if(!signal)return promise;
+  return new Promise((resolve,reject)=>{
+    const cleanup=()=>signal.removeEventListener('abort',abort);
+    const abort=()=>{cleanup();reject(signal.reason);};
+    signal.addEventListener('abort',abort,{once:true});
+    Promise.resolve(promise).then(value=>{cleanup();resolve(value);},error=>{cleanup();reject(error);});
+    if(signal.aborted)abort();
+  });
+}
 class Guardian {
   constructor(control,auth) { this.http=control;this.auth=auth;this.getBootstrapOptions=null; }
   // Retry a region-blocked Guardian API request using a double-leading-slash fallback path.
   // Keep the same method, bearer credentials, and request body. Other URLs are untouched.
-  async request(path,method="GET",retry=true,allowBootstrap=true) {
-    const authorization="Bearer "+await this.auth.token();
+  async request(path,method="GET",retry=true,allowBootstrap=true,signal) {
+    signal?.throwIfAborted();
+    const authorization="Bearer "+await awaitSharedAuth(this.auth.token(),signal);signal?.throwIfAborted();
     const canonical="https://vpn.mozilla.org/api/v1/fpn/"+path;
     const doubleSlash="https://vpn.mozilla.org//api/v1/fpn/"+path;
-    const perform=url=>this.http.json(url,{method,authorization});
+    const perform=url=>{signal?.throwIfAborted();return this.http.json(url,{method,authorization,...(signal?{signal}:{})});};
     try{return await perform(canonical);}
     catch(initial){
-      let error=initial;
+      signal?.throwIfAborted();let error=initial;
       if(error.status===451||error.code==="SERVICE_UNAVAILABLE_IN_REGION"){
         try{return await perform(doubleSlash);}
-        catch(fallbackError){error=fallbackError;}
+        catch(fallbackError){signal?.throwIfAborted();error=fallbackError;}
       }
-      if(error.status===401&&retry){await this.auth.token(true);return this.request(path,method,false,allowBootstrap);}
+      if(error.status===401&&retry){await awaitSharedAuth(this.auth.token(true),signal);signal?.throwIfAborted();return this.request(path,method,false,allowBootstrap,signal);}
       if(error.status===451||error.code==="SERVICE_UNAVAILABLE_IN_REGION"){
         const options=allowBootstrap&&typeof this.getBootstrapOptions==="function"?this.getBootstrapOptions():null;
-        if(options)return this.withBootstrapRequest(()=>this.request(path,method,retry,false),options);
+        if(options)return this.withBootstrapRequest(()=>this.request(path,method,retry,false,signal),options,signal);
         const blocked=Error(error.message||"The VPN service API is unavailable in this region (HTTP 451).");
         blocked.status=451;blocked.code="SERVICE_UNAVAILABLE_IN_REGION";blocked.cause=error;
         throw blocked;
@@ -390,8 +404,9 @@ class Guardian {
       throw error;
     }
   }
-  async withBootstrapRequest(work,options={}){
+  async withBootstrapRequest(work,options={},signal){
     return queueGuardianBootstrap(async()=>{
+      signal?.throwIfAborted();
       const {resolveBootstrapUpstream,stopBootstrapSession}=require("./bootstrap-proxy.cjs");
       const {applyUpstream,clearUpstream,log=()=>{},enginePath,engineCwd,subUrl,subUrls,localPaths}=options;
       if(typeof applyUpstream!=="function")throw Error("Bootstrap session proxy is unavailable");
@@ -404,8 +419,8 @@ class Guardian {
         error.status=451;error.code="SERVICE_UNAVAILABLE_IN_REGION";error.cause=bootErr;throw error;
       }
       try{
-        await applyUpstream(resolved.upstream);
-        return await work();
+        signal?.throwIfAborted();await applyUpstream(resolved.upstream);
+        signal?.throwIfAborted();return await work();
       }finally{
         // Clear proxy even when activation failed; never retain temporary routing.
         try{if(typeof clearUpstream==="function")await clearUpstream();}
@@ -416,10 +431,11 @@ class Guardian {
       }
     });
   }
-  async pass(allowBootstrap=true) {
+  async pass(allowBootstrap=true,signal) {
     let r;
-    try{r=await this.request("token","GET",true,allowBootstrap);}
-    catch(e){if(e.status!==403)throw e;await this.request("activate","POST",true,allowBootstrap);r=await this.request("token","GET",true,allowBootstrap);}
+    try{r=await this.request("token","GET",true,allowBootstrap,signal);}
+    catch(e){signal?.throwIfAborted();if(e.status!==403)throw e;await this.request("activate","POST",true,allowBootstrap,signal);r=await this.request("token","GET",true,allowBootstrap,signal);}
+    signal?.throwIfAborted();
     if(!r.data.token)throw Error("Guardian returned no proxy pass.");
     const expiry=(()=>{try{return JSON.parse(Buffer.from(r.data.token.split(".")[1],"base64url")).exp;}catch{return undefined;}})();
     return {token:r.data.token,expiresAt:(r.data.expires_at||expiry||Math.floor(Date.now()/1000)+3600)*1000,quotaLimit:r.headers.get("x-quota-limit"),quotaRemaining:r.headers.get("x-quota-remaining"),quotaReset:r.headers.get("x-quota-reset")};
@@ -432,12 +448,13 @@ class Guardian {
       return this.withBootstrapRequest(()=>this.pass(false),options);
     }
   }
-  async servers(allowBootstrap=true) {
-    try{return candidates((await this.http.json('https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/vpn-serverlist/records')).data.data || []);}
+  async servers(allowBootstrap=true,signal) {
+    signal?.throwIfAborted();
+    try{return candidates((await this.http.json('https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/vpn-serverlist/records',{...(signal?{signal}:{})})).data.data || []);}
     catch(e){
-      if(e.status===451||e.code==='SERVICE_UNAVAILABLE_IN_REGION'){
+      signal?.throwIfAborted();if(e.status===451||e.code==='SERVICE_UNAVAILABLE_IN_REGION'){
         const options=allowBootstrap&&this.getBootstrapOptions?.();
-        if(options)return this.withBootstrapRequest(()=>this.servers(false),options);
+        if(options)return this.withBootstrapRequest(()=>this.servers(false,signal),options,signal);
       }
       throw e;
     }

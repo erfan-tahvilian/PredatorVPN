@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.1.0
+
+- **Connection reliability and diagnostics:** Bounded connection checks, network-change handling, clearer health indicators and privacy-filtered diagnostic exports. A successful tunnel HTTPS check is not a leak test.
+- **Flexible routing and connection controls:** Quick connection modes, app-list transfer, domain and CIDR exceptions, LAN preferences, IPv4/IPv6 preferences, local HTTP proxy and upstream proxy checks.
+- **Locations, accounts and traffic history:** Favorites, recent verified locations, preferred countries, account sorting, allowance alerts and local daily traffic and transfer-rate history.
+- **Encrypted backup and update verification:** Transfer selected preferences and account addresses in encrypted backups without session tokens. Verify update file integrity; Android also checks APK identity and signing certificate.
+- **Quick settings and multilingual interface:** Quick settings and English, Persian and Japanese interfaces, including Persian RTL. Some native dialogs, provider errors and detailed diagnostics remain untranslated.
+- **Desktop workspace and startup options:** Optional compact window, startup preferences, keyboard shortcuts and localized tray controls. A desktop kill switch is not available.
+- **Android integration:** Home widget, Quick Settings tile, TV directional navigation and system-managed Always-on VPN and Block connections without VPN.
+- **Built-in WARP fallback:** Integrated companion engine on Windows, macOS, Linux and Android. No separate WARP client installation is needed.
+
+**Current limits:** HTTP/1.1, HTTP/2 and HTTP/3 support authenticated connections and protocol-specific automatic fallback. Limited UDP uses authenticated CONNECT-UDP on the selected HTTP/3 edge, or a separate HTTP/2 session for H1/H2, on ports 80, 443, 3478, 8080, 8443 and 49152-65534, subject to provider acceptance. Other UDP is blocked except configured bypasses and the DNS relay. The built-in WARP H2 fallback carries TCP, not general UDP. Android lockdown is managed by the operating system. Dedicated desktop Kill Switch is deferred. Connectivity can vary by network and provider; this release does not certify leak prevention on every device. Existing screenshots may depict an earlier workspace.
+
 ## v2.0.2 - 2026-11-09
 
 - Windows profile migration falls back to copy when rename is blocked (fixes EPERM startup crash when the previous profile folder is locked).

@@ -497,7 +497,8 @@ body.light #home .metrics,body.light #home .recent-activity{
 #home.active .privacy-card{order:5;width:100%;min-width:0}
 #home.active>.insights-grid{order:6;width:100%;min-width:0}
 #home.active>.recent-activity{order:7;width:100%;min-width:0}
-#home.active>.info-strip{order:8;width:100%;min-width:0}
+#home.active>.usage-history{order:8;width:100%;min-width:0;margin:0}
+#home.active>.info-strip{order:9;width:100%;min-width:0}
 /* Keep the selected endpoint visibly attached to the main connection action. */
 #home.active .connection-card{margin-bottom:0}
 #home.active .destination-panel.selected-panel{
@@ -683,3 +684,60 @@ header .header-actions #theme-toggle svg use{transform:none}
  #home.active .connection-card>.mobile-connection-location #ping-selected,
  #home.active .connection-card>.mobile-connection-location #choose-location-arrow{flex-basis:30px!important;min-width:30px!important;width:30px!important}
 }
+
+/* Keep the primary action above fixed navigation on shorter WebViews. */
+html{scroll-padding-top:80px;scroll-padding-bottom:100px}
+#home.active>.usage-history{padding:18px 16px;border:1px solid var(--line);border-radius:var(--android-radius);background:var(--card)}
+#home.active .usage-history .activity-heading{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#home.active .usage-history .activity-heading h3{margin:0 0 5px}
+#home.active .usage-history .activity-heading p{margin:0;font-size:11px}
+@media(max-height:730px){
+ #home.active>.page-heading{margin:0}
+ #home.active>.page-heading .eyebrow{margin-bottom:4px}
+ #home.active>.page-heading h1{font-size:24px;margin:0 0 4px}
+ #home.active>.page-heading p{font-size:11px;margin:0}
+ #home.active .connection-card{padding-top:12px}
+ #home.active .orbital{height:170px;margin:3px auto 0}
+ #home.active .orbit-1{width:166px;height:166px}
+ #home.active .orbit-2{width:146px;height:146px}
+ #home.active .orbit-3{width:125px;height:125px}
+ #home.active .power-button{width:108px;height:108px}
+}
+
+
+/* Keep the existing theme shortcut and fit quick settings beside it. */
+header .header-actions{max-width:none!important;gap:6px;flex-shrink:0}
+header .header-actions #quick-settings{width:44px;height:44px;min-width:44px;display:grid;place-items:center;padding:0;border-radius:13px;flex:0 0 44px}
+header .header-actions #quick-settings svg{width:21px;height:21px;margin:0}
+@media(max-width:480px){header .account-chip #account-name,header .account-chip>svg{display:none}header .account-chip{padding:4px;min-width:42px;min-height:44px;justify-content:center}header .mobile-app-brand{gap:6px;white-space:nowrap}header .mobile-app-brand img{width:30px;height:30px}}
+
+html[dir=rtl] .sidebar{direction:rtl}
+html[dir=rtl] .workspace{margin:0;width:100%}
+html[dir=rtl] #toast{left:16px;right:16px}
+html[dir=rtl] .header-actions{margin-right:auto;margin-left:0}
+html[dir=rtl] #home .destination-panel .server-selector{direction:rtl}
+html[dir=rtl] .nav-item{text-align:center}
+
+/* Android TV layout is explicitly enabled by native TV detection, not viewport width. */
+body.tv-mode{font-size:16px}
+body.tv-mode .workspace{padding-inline:24px}
+body.tv-mode header{height:76px;padding-inline:24px}
+body.tv-mode main{max-width:1120px;padding-inline:24px;padding-bottom:130px}
+body.tv-mode .sidebar{padding-inline:24px}
+body.tv-mode .nav-item{min-height:54px;font-size:13px}
+body.tv-mode button:not(.power-button),body.tv-mode .select-trigger{min-height:44px}
+body.tv-mode button:focus,body.tv-mode a:focus,body.tv-mode input:focus,body.tv-mode textarea:focus,body.tv-mode [tabindex]:focus,body.tv-mode [data-dpad-focused]{
+ outline:4px solid var(--text)!important;outline-offset:3px!important;scroll-margin:100px 16px 115px
+}
+body.tv-mode .select-option:focus{outline-offset:-3px!important}
+body.tv-mode .page-heading h1{font-size:27px}
+body.tv-mode .page-heading p,body.tv-mode .setting-row small{font-size:13px}
+body.tv-mode .server-row{min-height:65px}
+body.tv-mode .server-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.tv-mode .account-layout{max-width:880px;margin-inline:auto}
+body.tv-mode dialog{max-height:calc(100vh - 90px);overflow:auto}
+@media(max-width:720px){body.tv-mode .workspace{padding-inline:8px}body.tv-mode main{padding-inline:12px}body.tv-mode .server-list{grid-template-columns:1fr}}
+
+/* Stack About actions on mobile with consistent separation. */
+#settings #about-actions{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+#settings #about-actions>button{margin:0;max-width:100%}

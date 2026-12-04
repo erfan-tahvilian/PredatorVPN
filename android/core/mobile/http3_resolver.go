@@ -190,3 +190,28 @@ func parseH3IPv4(query dnsmessage.Message, data []byte) ([]net.IPAddr, error) {
 	}
 	return ips, nil
 }
+
+// Prefer IPv4 first but give the other available family an early opportunity.
+// Preserve the resolver's ordering within each family, including NAT64.
+func interleaveH3Addresses(addresses []net.IPAddr) []net.IPAddr {
+	var v4, v6 []net.IPAddr
+	for _, a := range addresses {
+		if a.IP.To4() != nil {
+			v4 = append(v4, a)
+		} else {
+			v6 = append(v6, a)
+		}
+	}
+	result := make([]net.IPAddr, 0, len(addresses))
+	for len(v4) > 0 || len(v6) > 0 {
+		if len(v4) > 0 {
+			result = append(result, v4[0])
+			v4 = v4[1:]
+		}
+		if len(v6) > 0 {
+			result = append(result, v6[0])
+			v6 = v6[1:]
+		}
+	}
+	return result
+}

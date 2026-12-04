@@ -36,7 +36,25 @@ test('source, documentation and license text contain no disallowed third-party r
   const content=fs.readFileSync(full);
   // Read only genuine text files; do not rewrite or search binary build helpers.
   if(content.includes(0))continue;
-  if(banned.test(content.toString('utf8')))hits.push(file);
+  let source=content.toString('utf8');
+  // Mandatory provenance for the separately licensed bundled engine.
+  // Permit only exact pinned provenance fields, not application references.
+  if(file==='licenses/aether-engine.lock.json'){
+   const manifest=JSON.parse(source);
+   assert.equal(manifest.sourceRepository,'https://github.com/'+blockedIdentifiers[0]+'-org/Aether');
+   assert.equal(manifest.releaseTag,blockedIdentifiers[0]+'-v2.4.0-1');
+   assert.equal(manifest.sourceCommit,'f129cc45ae1a190ea3546d4a571a3db4a52babfe');
+   if(manifest.correspondingSource){
+    const pinned=require('../src/lib/warp-qualification.cjs').sourcePin(manifest);
+    const url=new URL(pinned.url);
+    assert.equal(url.protocol,'https:');
+    assert(['github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','codeload.github.com'].includes(url.hostname));
+    assert(!url.username&&!url.password);
+    delete manifest.correspondingSource.url;
+   }
+   delete manifest.sourceRepository;delete manifest.releaseTag;source=JSON.stringify(manifest);
+  }
+  if(banned.test(source))hits.push(file);
  }
  assert.deepEqual(hits,[]);
 });

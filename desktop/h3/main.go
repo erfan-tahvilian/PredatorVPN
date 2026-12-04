@@ -21,17 +21,18 @@ import (
  "strconv"
  "strings"
  "sync"
+ "sync/atomic"
  "time"
 
  "github.com/quic-go/quic-go"
  "github.com/quic-go/quic-go/http3"
 )
-type config struct { BootstrapDNS string `json:"bootstrapDNS"`; Host string `json:"host"`; Edge string `json:"edge"`; Edges []string `json:"edges"`; Port int `json:"port"`; Token string `json:"token"`; Secret string `json:"secret"`; Timeout int `json:"timeout"`; Type string `json:"type"` }
-type destination struct { Host string `json:"host"`; Port int `json:"port"`; Secret string `json:"secret"` }
+type config struct { BootstrapDNS string `json:"bootstrapDNS"`; Host string `json:"host"`; Edge string `json:"edge"`; Edges []string `json:"edges"`; Port int `json:"port"`; Token string `json:"token"`; Secret string `json:"secret"`; Timeout int `json:"timeout"`; Type string `json:"type"`; UDPRelay bool `json:"udpRelay"` }
+type destination struct { Host string `json:"host"`; Port int `json:"port"`; Secret string `json:"secret"`; Mode string `json:"mode"` }
 type connectError struct { Status int; Quota map[string]string }
 func(e *connectError)Error()string{return fmt.Sprintf("HTTP/3 CONNECT rejected (%d)",e.Status)}
 // QUIC Initial sizing and per-address UDP dialing retain the existing behavior.
-type worker struct { cfg config; mu sync.Mutex; tokenMu sync.RWMutex; token string; conn *quic.Conn; udpConn *net.UDPConn; client *http3.ClientConn; transport *http3.Transport; tlsConfig *tls.Config; edgeIP string }
+type worker struct { cfg config; mu sync.Mutex; tokenMu sync.RWMutex; token string; conn *quic.Conn; udpConn *net.UDPConn; client *http3.ClientConn; transport *http3.Transport; tlsConfig *tls.Config; edgeIP string; udpActive atomic.Int32 }
 func(w *worker) closeLocked(){
  if w.transport!=nil{w.transport.Close();w.transport=nil}
  if w.conn!=nil{w.conn.CloseWithError(0,"");w.conn=nil}
@@ -53,21 +54,22 @@ func(w *worker) connection(ctx context.Context)(*http3.ClientConn,error){
   for _,ip:=range addresses{ip=ip.Unmap();if !seen[ip]{seen[ip]=true;ips=append(ips,ip)}}
  }
  if len(ips)==0{return nil,errors.New("HTTP/3 server name could not be resolved. Check your DNS connection")}
- // Prefer IPv4 when IPv6 is advertised but unavailable on the local network.
- ordered:=make([]netip.Addr,0,len(ips));for _,ip:=range ips{if ip.Is4(){ordered=append(ordered,ip)}};for _,ip:=range ips{if !ip.Is4(){ordered=append(ordered,ip)}}
- perAttempt:=timeout/time.Duration(len(ordered));if perAttempt<3*time.Second{perAttempt=3*time.Second}
+ // Prefer IPv4 initially, then alternate available address families.
+ ordered:=interleaveEdgeFamilies(ips)
+ deadline,_:=ctx.Deadline()
  tlsCfg:=w.tlsConfig;if tlsCfg==nil{tlsCfg=&tls.Config{ServerName:w.cfg.Host,MinVersion:tls.VersionTLS13,NextProtos:[]string{http3.NextProtoH3}}}
  var lastErr error
- for _,ip:=range ordered{
+ for i,ip:=range ordered{
+  perAttempt:=time.Until(deadline)/time.Duration(len(ordered)-i);if perAttempt<=0{lastErr=context.DeadlineExceeded;break}
   if ctx.Err()!=nil{lastErr=ctx.Err();break}
   network:="udp4";if ip.Is6(){network="udp6"}
   udp,err:=net.ListenUDP(network,&net.UDPAddr{Port:0});if err!=nil{lastErr=err;continue}
   attemptCtx,attemptCancel:=context.WithTimeout(ctx,perAttempt)
-  conn,err:=quic.Dial(attemptCtx,udp,&net.UDPAddr{IP:ip.AsSlice(),Port:w.cfg.Port,Zone:ip.Zone()},tlsCfg,&quic.Config{InitialPacketSize:1200,HandshakeIdleTimeout:perAttempt,MaxIdleTimeout:60*time.Second,KeepAlivePeriod:30*time.Second,MaxIncomingStreams:-1})
+  conn,err:=quic.Dial(attemptCtx,udp,&net.UDPAddr{IP:ip.AsSlice(),Port:w.cfg.Port,Zone:ip.Zone()},tlsCfg,&quic.Config{InitialPacketSize:1200,HandshakeIdleTimeout:perAttempt,MaxIdleTimeout:60*time.Second,KeepAlivePeriod:30*time.Second,MaxIncomingStreams:-1,EnableDatagrams:w.cfg.UDPRelay})
   attemptCancel()
   if err!=nil{udp.Close();lastErr=err;continue}
   if conn.ConnectionState().TLS.NegotiatedProtocol!=http3.NextProtoH3{conn.CloseWithError(0,"");udp.Close();lastErr=errors.New("HTTP/3 was not negotiated");continue}
-  w.transport=&http3.Transport{MaxResponseHeaderBytes:64*1024};w.conn=conn;w.udpConn=udp;w.edgeIP=ip.String();w.client=w.transport.NewClientConn(conn);return w.client,nil
+  w.transport=&http3.Transport{MaxResponseHeaderBytes:64*1024,EnableDatagrams:w.cfg.UDPRelay};w.conn=conn;w.udpConn=udp;w.edgeIP=ip.String();w.client=w.transport.NewClientConn(conn);return w.client,nil
  }
  return nil,handshakeError(lastErr)
 }
@@ -106,6 +108,7 @@ func(w *worker)handle(conn net.Conn){
  defer conn.Close();conn.SetDeadline(time.Now().Add(15*time.Second))
  var size [4]byte;if _,err:=io.ReadFull(conn,size[:]);err!=nil{return};n:=binary.BigEndian.Uint32(size[:]);if n==0||n>4096{return};data:=make([]byte,n);if _,err:=io.ReadFull(conn,data);err!=nil{return}
  var target destination;if json.Unmarshal(data,&target)!=nil||subtle.ConstantTimeCompare([]byte(target.Secret),[]byte(w.cfg.Secret))!=1||!validHost(target.Host)||target.Port<1||target.Port>65535{return}
+ if target.Mode=="udp"{w.handleUDP(conn,target);return};if target.Mode!=""&&target.Mode!="tcp"{return}
  stream,err:=w.open(context.Background(),target.Host,target.Port);if err!=nil{reply:=map[string]any{"ok":false,"error":"HTTP/3 tunnel could not be opened"};var rejected *connectError;if errors.As(err,&rejected){reply["status"]=rejected.Status;reply["quota"]=rejected.Quota};frame(conn,reply);return}
  defer stream.CancelRead(0);defer stream.CancelWrite(0)
  if frame(conn,map[string]any{"ok":true})!=nil{return};conn.SetDeadline(time.Time{})
@@ -116,8 +119,19 @@ func run()error{
  var cfg config;if json.Unmarshal(scanner.Bytes(),&cfg)!=nil||!validHost(cfg.Host)||cfg.Port<1||cfg.Port>65535||len(cfg.Secret)<32||cfg.Token==""{return errors.New("Invalid transport configuration")}
  if cfg.Timeout<=0{cfg.Timeout=10000};w:=&worker{cfg:cfg,token:cfg.Token};ctx,cancel:=context.WithTimeout(context.Background(),time.Duration(max(cfg.Timeout,1000))*time.Millisecond);defer cancel();if _,err:=w.connection(ctx);err!=nil{return err};defer w.close()
  listener,err:=net.Listen("tcp","127.0.0.1:0");if err!=nil{return err};defer listener.Close()
- if err=json.NewEncoder(os.Stdout).Encode(map[string]any{"port":listener.Addr().(*net.TCPAddr).Port,"protocol":"h3","edgeIP":w.edgeIP});err!=nil{return err}
+ if err=json.NewEncoder(os.Stdout).Encode(map[string]any{"port":listener.Addr().(*net.TCPAddr).Port,"protocol":"h3","edgeIP":w.edgeIP,"udpRelay":cfg.UDPRelay});err!=nil{return err}
  go func(){for scanner.Scan(){var update config;if json.Unmarshal(scanner.Bytes(),&update)==nil&&update.Type=="token"&&update.Token!=""{w.tokenMu.Lock();w.token=update.Token;w.tokenMu.Unlock()}};listener.Close();w.close()}()
  for{conn,err:=listener.Accept();if err!=nil{return nil};go w.handle(conn)}
 }
 func main(){if err:=run();err!=nil{json.NewEncoder(os.Stdout).Encode(map[string]any{"error":err.Error()});os.Exit(1)}}
+
+func interleaveEdgeFamilies(ips []netip.Addr) []netip.Addr {
+ var v4,v6 []netip.Addr
+ for _,ip:=range ips{if ip.Is4(){v4=append(v4,ip)}else{v6=append(v6,ip)}}
+ ordered:=make([]netip.Addr,0,len(ips))
+ for len(v4)>0||len(v6)>0{
+  if len(v4)>0{ordered=append(ordered,v4[0]);v4=v4[1:]}
+  if len(v6)>0{ordered=append(ordered,v6[0]);v6=v6[1:]}
+ }
+ return ordered
+}

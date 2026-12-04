@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -32,7 +31,7 @@ func (b *Backend) profileLocked(id string) object {
 }
 func (b *Backend) restoreAccounts(saved object) {
 	b.accounts = []object{}
-	b.accountPreferences = object{"autoSwitch": true}
+	b.accountPreferences = accountPreferences(obj(saved,"accountPreferences"))
 	b.totalTraffic = object{"totalUp": 0, "totalDown": 0, "since": millis()}
 	b.sessionTraffic = object{"up": 0, "down": 0, "duration": 0}
 	for _, raw := range list(saved, "accounts") {
@@ -57,12 +56,11 @@ func (b *Backend) restoreAccounts(saved object) {
 		}
 		b.quota = obj(a, "quota")
 	}
-	if p := obj(saved, "accountPreferences"); p["autoSwitch"] == false {
-		b.accountPreferences["autoSwitch"] = false
-	}
+
 	if t := obj(saved, "totalTraffic"); num(t, "since") > 0 && num(t, "totalUp") >= 0 && num(t, "totalDown") >= 0 {
 		b.totalTraffic = t
 	}
+	restoreTrafficHistory(b.totalTraffic,time.Now().UTC())
 	if t := obj(saved, "sessionTraffic"); num(t, "up") >= 0 && num(t, "down") >= 0 && num(t, "duration") >= 0 {
 		for _, key := range []string{"up", "down", "duration"} {
 			if t[key] != nil {
@@ -78,14 +76,15 @@ func (b *Backend) publicAccountsLocked() []object {
 	}
 	return out
 }
-func (b *Backend) commitProfileAuth(id string, auth object) error {
+func (b *Backend) commitProfileAuth(id string, auth object, expected ...object) error {
 	b.mu.Lock()
 	a := b.profileLocked(id)
 	if a == nil {
 		b.mu.Unlock()
 		return errors.New("Account was removed")
 	}
-	old := copyObject(a)
+	if len(expected)>0&&!sameAccountAuth(obj(a,"auth"),expected[0]){b.mu.Unlock();return errors.New("Account changed while refreshing the session")}
+ old := copyObject(a)
 	a["auth"] = auth
 	a["status"] = "ready"
 	if auth == nil {
@@ -97,6 +96,7 @@ func (b *Backend) commitProfileAuth(id string, auth object) error {
 	b.mu.Unlock()
 	if err := b.save(); err != nil {
 		b.mu.Lock()
+ if b.profileLocked(id)==nil||!sameAccountAuth(obj(b.profileLocked(id),"auth"),auth){b.mu.Unlock();return err}
 		for k := range a {
 			delete(a, k)
 		}
@@ -208,16 +208,11 @@ func quotaHeaders(h http.Header) object {
 	return object{"limit": h.Get("x-quota-limit"), "remaining": h.Get("x-quota-remaining"), "reset": h.Get("x-quota-reset")}
 }
 func quotaEmpty(q object) bool {
-	v := str(q, "remaining")
-	if v == "" || yes(q, "unlimited") {
-		return false
-	}
-	n, err := strconv.ParseFloat(v, 64)
-	return err == nil && n <= 0
+	n,valid:=quotaAmount(q["remaining"]);return !yes(q,"unlimited")&&valid&&n==0
 }
 func (b *Backend) recordQuota(id string, q object) {
 	b.mu.Lock()
-	if a := b.profileLocked(id); a != nil {
+	if a := b.profileLocked(id); a != nil && len(obj(a,"auth"))>0 {
 		a["quota"] = q
 		a["checkedAt"] = millis()
 		a["status"] = "ready"
@@ -254,14 +249,7 @@ func (b *Backend) useAccount(id string) error {
 }
 func (b *Backend) prepareAccount(ctx context.Context, exclude string) (string, http.Header, error) {
 	b.mu.Lock()
-	id := b.activeAccountID
-	auto := yes(b.accountPreferences, "autoSwitch")
-	ids := []string{id}
-	for _, a := range b.accounts {
-		if str(a, "id") != id && len(obj(a, "auth")) > 0 && auto {
-			ids = append(ids, str(a, "id"))
-		}
-	}
+	ids := orderedAccountIDs(b.accounts,b.activeAccountID,exclude,b.accountPreferences,millis())
 	b.mu.Unlock()
 	var last error
 	for _, candidate := range ids {
@@ -352,19 +340,19 @@ func (b *Backend) rejectedAccount(t *proxyTunnel, status int, h http.Header, eve
 		return
 	}
 	q := quotaHeaders(h)
-	if !quotaEmpty(q) {
-		_, headers, err := b.pass(context.WithValue(t.ctx, accountContextKey{}, id))
-		q = quotaHeaders(headers)
-		if err != nil && !quotaEmpty(q) {
-			b.failTunnel(t, "The proxy pass was rejected. Check your account and reconnect.")
-			return
-		}
-	}
-	if !quotaEmpty(q) || !auto {
-		b.failTunnel(t, "The proxy pass was rejected or the account allowance was exhausted.")
-		return
-	}
-	b.recordQuota(id, q)
+ if !quotaEmpty(q){
+  t.mu.Lock();recent:=time.Since(t.lastAccountRecovery)<15*time.Second;if !recent{t.lastAccountRecovery=time.Now()};t.mu.Unlock()
+  if recent{return}
+  token,headers,err:=b.pass(context.WithValue(t.ctx,accountContextKey{},id));q=quotaHeaders(headers)
+  b.mu.Lock();active=b.tunnel==t&&b.epoch==epoch&&b.activeAccountID==id&&t.ctx.Err()==nil;b.mu.Unlock()
+  if !active{return}
+  if !quotaEmpty(q){
+   if err==nil&&token!=""{t.setToken(token);b.recordQuota(id,q);_ = b.save();b.log("info","Proxy credentials refreshed for the active account.");return}
+   b.log("warn","Proxy credential recovery temporarily unavailable. Keeping existing VPN routes.");return
+  }
+ }
+ b.recordQuota(id,q);_ = b.save();b.emit()
+ if !auto{b.failTunnel(t,"The active account allowance is exhausted.");return}
 	b.mu.Lock()
 	active = b.tunnel == t && b.epoch == epoch
 	b.mu.Unlock()
@@ -445,6 +433,7 @@ func (b *Backend) observeTrafficLocked() {
 	}
 	b.totalTraffic["totalUp"] = int64(num(b.totalTraffic, "totalUp")) + du
 	b.totalTraffic["totalDown"] = int64(num(b.totalTraffic, "totalDown")) + dd
+	addTrafficHistory(b.totalTraffic,du,dd,time.Now().UTC())
 	b.sessionTraffic["up"] = up
 	b.sessionTraffic["down"] = down
 	b.sessionTraffic["duration"] = millis() - b.started

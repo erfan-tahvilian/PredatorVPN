@@ -33,11 +33,20 @@ type proxyTunnel struct {
 	sessionMu        sync.Mutex
 	automaticMu      sync.Mutex
 	selected         *proxyTunnel
+ warpProcess *warpProcess
 	probeAddress     string
 	current          *http2.ClientConn
 	h3               *mobileH3
 	h3fallback       bool
 	currentSocket    net.Conn
+	retiringSessions int
+ lastAccountRecovery time.Time
+	udpStats         udpStats
+	// Immutable after construction; not populated by saved settings or public IPC.
+	udpFlowOpener    udpFlowOpener
+	networkRevision  atomic.Uint64
+	networkOnline    atomic.Bool
+	networkWake      chan struct{}
 	token            string
 	accountID        string
 	expiry, up, down atomic.Int64
@@ -51,7 +60,8 @@ type proxyTunnel struct {
 
 func newTunnel(b *Backend, settings, server object, token string, ctx context.Context) *proxyTunnel {
 	child, cancel := context.WithCancel(ctx)
-	t := &proxyTunnel{b: b, settings: settings, server: server, ctx: child, cancel: cancel, sockets: map[io.Closer]struct{}{}, accountID: b.accountID(ctx)}
+	t := &proxyTunnel{b: b, settings: settings, server: server, ctx: child, cancel: cancel, sockets: map[io.Closer]struct{}{}, accountID: b.accountID(ctx), networkWake: make(chan struct{}, 1)}
+	t.networkOnline.Store(true)
 	t.setToken(token)
 	t.transport = &http2.Transport{DialTLSContext: func(ctx context.Context, network, _ string, _ *tls.Config) (net.Conn, error) {
 		host := str(server, "host")
@@ -70,7 +80,7 @@ func newTunnel(b *Backend, settings, server object, token string, ctx context.Co
 		}
 		if tlsConn.ConnectionState().NegotiatedProtocol != "h2" {
 			conn.Close()
-			return nil, errors.New("The VPN edge does not support HTTP/2")
+			return nil, errH2Negotiation
 		}
 		if !t.track(tlsConn) {
 			return nil, context.Canceled
@@ -96,6 +106,17 @@ func newTunnel(b *Backend, settings, server object, token string, ctx context.Co
 	}, MaxIdleConns: 32, MaxIdleConnsPerHost: 8, MaxConnsPerHost: 8, IdleConnTimeout: time.Minute}
 	t.requestClient = &http.Client{Transport: t.requestTransport, Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return t
+}
+// Internal-only construction path. Production keeps newTunnel without a
+// UDP contract until a provider capability is independently established.
+func newTunnelWithUDPContract(b *Backend, settings, server object, token string, ctx context.Context, contract udpProviderContract) (*proxyTunnel,error) {
+ if mode:=str(settings,"transport"); mode!="h2" && mode!="h3" {return nil,errors.New("Candidate UDP requires explicit HTTP/2 or HTTP/3 transport")}
+ t:=newTunnel(b,settings,server,token,ctx)
+ opener,err:=t.verifiedUDPFlowOpener(contract)
+ if err!=nil {t.close();return nil,err}
+ t.udpFlowOpener=opener
+ t.udpStats.candidate.Store(true)
+ return t,nil
 }
 func (t *proxyTunnel) setToken(token string) {
 	expiry := time.Now().Unix() + 3600
@@ -161,7 +182,15 @@ func (t *proxyTunnel) session(ctx context.Context) (*http2.ClientConn, error) {
 	t.mu.Unlock()
 	return session, nil
 }
+
+type healthProbeKey struct{}
+
+func healthProbeContext(ctx context.Context) context.Context {
+	return context.WithValue(ctx, healthProbeKey{}, true)
+}
+func isHealthProbe(ctx context.Context) bool { v, _ := ctx.Value(healthProbeKey{}).(bool); return v }
 func (t *proxyTunnel) health(ctx context.Context) error {
+	ctx = healthProbeContext(ctx)
 	if str(t.settings, "transport") != "h2" {
 		stream, err := t.open(ctx, "www.cloudflare.com:443")
 		if err != nil {
@@ -196,18 +225,20 @@ func (t *proxyTunnel) discardSession(expected *http2.ClientConn) {
 	t.sessionMu.Lock()
 	defer t.sessionMu.Unlock()
 	t.mu.Lock()
-	if t.current != expected {
+	if t.current != expected || t.retiringSessions >= 2 {
 		t.mu.Unlock()
 		return
 	}
 	socket := t.currentSocket
 	t.current = nil
 	t.currentSocket = nil
+	t.retiringSessions++
 	t.mu.Unlock()
 	// Retire the connection for new requests without destroying working
 	// CONNECT streams when an edge delays PING or a health probe.
 	expected.SetDoNotReuse()
 	go func() {
+		defer func() { t.mu.Lock(); t.retiringSessions--; t.mu.Unlock() }()
 		expected.Shutdown(t.ctx)
 		expected.Close()
 		if socket != nil {
@@ -243,39 +274,6 @@ func checkTunnelHealth(ctx context.Context, ping, probe func(context.Context) er
 	reconnect()
 	return probe(ctx)
 }
-func (t *proxyTunnel) monitor() {
-	ticker := time.NewTicker(20 * time.Second)
-	defer ticker.Stop()
-	failures := 0
-	for {
-		select {
-		case <-t.ctx.Done():
-			return
-		case <-ticker.C:
-			ctx, cancel := context.WithTimeout(t.ctx, 30*time.Second)
-			err := t.health(ctx)
-			cancel()
-			if err != nil && t.ctx.Err() == nil {
-				failures++
-				t.b.log("warn", fmt.Sprintf("Connection health check failed (%d/3): %v", failures, err))
-				if failures < 3 {
-					continue
-				}
-				t.b.mu.Lock()
-				active := t.b.tunnel == t && t.b.connection == "connected"
-				t.b.mu.Unlock()
-				if active {
-					t.b.failTunnel(t, "VPN connection interrupted. Reconnect to restore your connection.")
-				}
-				return
-			}
-			if err == nil && failures > 0 {
-				failures = 0
-				t.b.log("info", "Connection health recovered")
-			}
-		}
-	}
-}
 func (t *proxyTunnel) raw(ctx context.Context, address string) (net.Conn, error) {
 	upstream := obj(t.settings, "upstream")
 	if !yes(upstream, "enabled") {
@@ -301,7 +299,13 @@ func (t *proxyTunnel) raw(ctx context.Context, address string) (net.Conn, error)
 	if err != nil {
 		return nil, err
 	}
-	conn.SetDeadline(time.Now().Add(15 * time.Second))
+	deadline := time.Now().Add(15 * time.Second)
+	if earlier, ok := ctx.Deadline(); ok && earlier.Before(deadline) {
+		deadline = earlier
+	}
+	conn.SetDeadline(deadline)
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	defer stop()
 	header := "CONNECT " + address + " HTTP/1.1\r\nHost: " + address + "\r\n"
 	if str(upstream, "username") != "" || str(upstream, "password") != "" {
 		header += "Proxy-Authorization: Basic " + base64.StdEncoding.EncodeToString([]byte(str(upstream, "username")+":"+str(upstream, "password"))) + "\r\n"
@@ -310,8 +314,8 @@ func (t *proxyTunnel) raw(ctx context.Context, address string) (net.Conn, error)
 		conn.Close()
 		return nil, err
 	}
-	reader := bufio.NewReader(conn)
-	response, err := http.ReadResponse(reader, &http.Request{Method: "CONNECT"})
+	reader := bufio.NewReaderSize(conn, 16384)
+	response, err := readH1Headers(reader)
 	if err != nil {
 		conn.Close()
 		return nil, err
@@ -319,6 +323,10 @@ func (t *proxyTunnel) raw(ctx context.Context, address string) (net.Conn, error)
 	if response.StatusCode != 200 {
 		conn.Close()
 		return nil, fmt.Errorf("Upstream proxy rejected connection (%d)", response.StatusCode)
+	}
+	if !stop() || ctx.Err() != nil {
+		conn.Close()
+		return nil, context.Canceled
 	}
 	conn.SetDeadline(time.Time{})
 	return &bufferedConn{Conn: conn, reader: reader}, nil
@@ -359,11 +367,29 @@ func (s *streamConn) SetDeadline(time.Time) error      { return nil }
 func (s *streamConn) SetReadDeadline(time.Time) error  { return nil }
 func (s *streamConn) SetWriteDeadline(time.Time) error { return nil }
 func (t *proxyTunnel) open(ctx context.Context, address string) (net.Conn, error) {
+	if str(t.settings, "transport") == "h1" {
+		return t.openH1(ctx, address)
+	}
 	// A dial context controls connection establishment, not the lifetime of
 	// the returned connection. Keep established streams until Close or VPN stop.
 	child, cancel := context.WithCancel(t.ctx)
+	if isHealthProbe(ctx) {
+		child = healthProbeContext(child)
+	}
 	stopDialCancel := context.AfterFunc(ctx, cancel)
 	defer stopDialCancel()
+	if str(t.settings,"transport")=="auto" {
+		selected, err:=t.automatic(child)
+		if err!=nil {cancel();return nil,err}
+		if str(selected.settings,"transport")=="h1" {
+			stream,err:=selected.openH1(child,address)
+			cancel()
+			if err!=nil{return nil,err}
+			wrapped:=&countedH1Conn{Conn:stream,t:t}
+			if !t.track(wrapped){return nil,context.Canceled}
+			return wrapped,nil
+		}
+	}
 	reader, writer := io.Pipe()
 	endpoint := net.JoinHostPort(str(t.server, "host"), strconv.Itoa(int(num(t.server, "port"))))
 	req, err := http.NewRequestWithContext(child, "CONNECT", "https://"+endpoint, reader)
@@ -397,11 +423,11 @@ func (t *proxyTunnel) open(ctx context.Context, address string) (net.Conn, error
 		cancel()
 		reader.Close()
 		writer.Close()
-		if response.StatusCode == 401 || response.StatusCode == 403 || response.StatusCode == 429 {
+		if !isHealthProbe(child) && (response.StatusCode == 401 || response.StatusCode == 403 || response.StatusCode == 429) {
 			id, _ := req.Context().Value(accountContextKey{}).(string)
 			go t.b.rejectedAccount(t, response.StatusCode, response.Header.Clone(), id)
 		}
-		return nil, fmt.Errorf("VPN edge rejected connection (%d)", response.StatusCode)
+		return nil, &edgeConnectError{status: response.StatusCode}
 	}
 	stream := &streamConn{body: response.Body, writer: writer, cancel: cancel, t: t}
 	if !t.track(stream) {
@@ -410,6 +436,9 @@ func (t *proxyTunnel) open(ctx context.Context, address string) (net.Conn, error
 	return stream, nil
 }
 func (t *proxyTunnel) start() error {
+	if err := requireLANPassword(t.settings); err != nil {
+		return err
+	}
 	ctx, cancel := context.WithTimeout(t.ctx, 30*time.Second)
 	err := t.health(ctx)
 	cancel()
@@ -483,11 +512,7 @@ func (t *proxyTunnel) accept(conn net.Conn) error {
 	if _, err := io.ReadFull(conn, methods); err != nil {
 		return err
 	}
-	if !bytes.Contains(methods, []byte{0}) {
-		conn.Write([]byte{5, 255})
-		return errors.New("SOCKS authentication not supported")
-	}
-	if _, err := conn.Write([]byte{5, 0}); err != nil {
+	if err := negotiateProxyAuth(conn, methods, t.settings); err != nil {
 		return err
 	}
 	var request [4]byte
@@ -505,9 +530,13 @@ func (t *proxyTunnel) accept(conn net.Conn) error {
 	if _, err = io.ReadFull(conn, port[:]); err != nil {
 		return err
 	}
+	if request[1] == 3 && !localProxyClient(conn.RemoteAddr()) {
+		conn.Write([]byte{5, 7, 0, 1, 0, 0, 0, 0, 0, 0})
+		return errors.New("LAN clients support TCP only")
+	}
 	if request[1] == 3 {
 		conn.SetDeadline(time.Time{})
-		return t.udp(conn)
+		return t.udp(conn, host, int(binary.BigEndian.Uint16(port[:])))
 	}
 	if request[1] != 1 {
 		conn.Write([]byte{5, 7, 0, 1, 0, 0, 0, 0, 0, 0})
@@ -621,7 +650,11 @@ func (t *proxyTunnel) dns(ctx context.Context, query []byte, host string) ([]byt
 		// Resolve the provider at the remote proxy, like other tunneled HTTPS
 		// destinations. A blocked anycast IP must not pin DNS to a dead route.
 		return exchangeEncryptedDNS(ctx, targets, 5*time.Second, func(attempt context.Context, provider string) ([]byte, error) {
-			return t.request(attempt, "https://"+provider+"/dns-query", query, "application/dns-message")
+			data, err := t.request(attempt, "https://"+provider+"/dns-query", query, "application/dns-message")
+			if err == nil {
+				err = validateDNSResponse(query, data)
+			}
+			return data, err
 		})
 	}
 	if str(t.settings, "customDns") != "" {
@@ -632,6 +665,8 @@ func (t *proxyTunnel) dns(ctx context.Context, query []byte, host string) ([]byt
 		return nil, err
 	}
 	defer stream.Close()
+	stop := context.AfterFunc(ctx, func() { stream.Close() })
+	defer stop()
 	timer := time.AfterFunc(10*time.Second, func() { stream.Close() })
 	defer timer.Stop()
 	packet := make([]byte, 2+len(query))
@@ -650,6 +685,9 @@ func (t *proxyTunnel) dns(ctx context.Context, query []byte, host string) ([]byt
 	}
 	result := make([]byte, n)
 	_, err = io.ReadFull(stream, result)
+	if err == nil {
+		err = validateDNSResponse(query, result)
+	}
 	return result, err
 }
 
@@ -717,67 +755,6 @@ func exchangeEncryptedDNS(ctx context.Context, providers []string, timeout time.
 	return nil, errors.New("Encrypted DNS providers are unreachable")
 }
 
-func (t *proxyTunnel) udp(conn net.Conn) error {
-	udp, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.ParseIP(str(t.settings, "bind"))})
-	if err != nil {
-		return err
-	}
-	defer udp.Close()
-	if !t.track(udp) {
-		return context.Canceled
-	}
-	defer t.untrack(udp)
-	response := []byte{5, 0, 0, 1, 127, 0, 0, 1, 0, 0}
-	local := conn.LocalAddr().(*net.TCPAddr).IP.To4()
-	if local != nil {
-		copy(response[4:8], local)
-	}
-	binary.BigEndian.PutUint16(response[8:], uint16(udp.LocalAddr().(*net.UDPAddr).Port))
-	if _, err = conn.Write(response); err != nil {
-		return err
-	}
-	done := make(chan struct{})
-	go func() { io.Copy(io.Discard, conn); udp.Close(); close(done) }()
-	defer conn.Close()
-	limit := make(chan struct{}, 32)
-	expected := conn.RemoteAddr().(*net.TCPAddr).IP
-	for {
-		buf := make([]byte, 4353)
-		n, remote, err := udp.ReadFromUDP(buf)
-		if err != nil {
-			return nil
-		}
-		buf = buf[:n]
-		if !expected.Equal(remote.IP) || n > 4352 || n < 10 || buf[0] != 0 || buf[1] != 0 || buf[2] != 0 {
-			continue
-		}
-		reader := bytes.NewReader(buf[4:])
-		host, err := readAddress(reader, buf[3])
-		if err != nil {
-			continue
-		}
-		var port [2]byte
-		if _, err = io.ReadFull(reader, port[:]); err != nil || binary.BigEndian.Uint16(port[:]) != 53 || reader.Len() < 12 {
-			continue
-		}
-		offset := len(buf) - reader.Len()
-		select {
-		case limit <- struct{}{}:
-		default:
-			continue
-		}
-		go func(packet []byte, remote *net.UDPAddr, host string, offset int) {
-			defer func() { <-limit }()
-			ctx, cancel := context.WithTimeout(t.ctx, 30*time.Second)
-			defer cancel()
-			answer, err := t.dns(ctx, packet[offset:], host)
-			if err == nil {
-				reply := append(append([]byte{}, packet[:offset]...), answer...)
-				udp.WriteToUDP(reply, remote)
-			}
-		}(buf, remote, host, offset)
-	}
-}
 func (t *proxyTunnel) exit(ctx context.Context, expected string) (object, error) {
 	data, err := t.request(ctx, "https://www.cloudflare.com/cdn-cgi/trace", nil, "")
 	if err != nil {

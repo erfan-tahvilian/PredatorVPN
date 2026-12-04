@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp" android:background="@drawable/widget_background">
+    <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Predator VPN" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold"
+        android:gravity="center" android:minHeight="32dp"/>
+    <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Connection status unavailable" android:textSize="13sp" android:textColor="#E6E8ED" android:gravity="center" android:maxLines="2"/>
+    <Button android:id="@+id/widget_action" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:minHeight="48dp" android:maxLines="2" android:text="Open Predator VPN"
+        android:textColor="#FFFFFF" android:textSize="12sp" android:gravity="center" android:textAllCaps="false"
+        android:background="@drawable/widget_button"/>
+</LinearLayout>

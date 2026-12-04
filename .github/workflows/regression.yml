@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Source regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/**'
+      - 'scripts/test.cjs'
+      - 'scripts/check.cjs'
+      - '.github/scripts/**'
+      - '.github/workflows/regression.yml'
+      - 'src/native/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/**'
+      - 'scripts/test.cjs'
+      - 'scripts/check.cjs'
+      - '.github/scripts/**'
+      - '.github/workflows/regression.yml'
+      - 'src/native/**'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      # Node tests import the Electron package but do not launch the binary.
+      - run: node -e "require('node:fs').writeFileSync('node_modules/electron/path.txt','electron')"
+      - run: npm test
+      - run: npm run check
+      - run: node scripts/native-locales.cjs --check
+      - run: node scripts/check-version.cjs
+      - run: python -m unittest discover -s tests -p '*_test.py'
+  go-transport-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.9'
+          cache-dependency-path: |
+            desktop/h3/go.sum
+            android/core/go.sum
+      - name: Test desktop transport (local fixtures only)
+        working-directory: desktop/h3
+        env:
+          FOX_PUBLIC_H3_HOST: ''
+        run: |
+          go test -mod=readonly -race -count=1 -timeout 120s ./...
+          go vet -mod=readonly ./...
+      - name: Verify compiled WARP source pins
+        run: python scripts/generate-android-warp-pins.py --check
+      - name: Test Android transport and lifecycle
+        working-directory: android/core
+        run: |
+          go test -mod=readonly -tags with_utls -race -count=1 -timeout 120s ./mobile
+          go vet -mod=readonly -tags with_utls ./mobile
+  wfp-fixture:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile WFP validation and isolated lab code
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'MSVC not found' }
+          $dev = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          $dir = Join-Path $env:RUNNER_TEMP 'wfp-validation'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $cmd = Join-Path $dir 'compile.cmd'
+          @"
+          @echo off
+          call "$dev" >nul
+          if errorlevel 1 exit /b 1
+          cl.exe /nologo /std:c++17 /EHsc /W4 /O2 /DUNICODE /D_UNICODE /Fo"$dir\guard-check.obj" /Fe"$dir\guard-check.exe" "$env:GITHUB_WORKSPACE\src\native\windows\kill-switch-check.cpp"
+          if errorlevel 1 exit /b 1
+          cl.exe /nologo /std:c++17 /EHsc /W4 /O2 /DUNICODE /D_UNICODE /DPREDATOR_LAB_ENFORCEMENT /c /Fo"$dir\guard-lab.obj" "$env:GITHUB_WORKSPACE\src\native\windows\kill-switch-check.cpp"
+          if errorlevel 1 exit /b 1
+          "$dir\guard-check.exe" self-test
+          exit /b %errorlevel%
+          "@ | Set-Content -Encoding ascii $cmd
+          & $cmd
+          if ($LASTEXITCODE -ne 0) { throw 'WFP compilation or fixture failed' }
+      # No live firewall policy is installed by this workflow.

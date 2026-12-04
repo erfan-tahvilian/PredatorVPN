@@ -34,6 +34,9 @@ func (t *proxyTunnel) protocolName() string {
 	if t.selected != nil {
 		return t.selected.protocolName()
 	}
+	if str(t.settings, "transport") == "h1" {
+		return "http/1.1"
+	}
 	if t.h3 != nil && !t.h3fallback {
 		return "http/3"
 	}
@@ -43,8 +46,13 @@ func (b *Backend) protocolLocked() string {
 	if b.connection != "connected" {
 		return ""
 	}
-	if b.tunnel != nil && b.tunnel.protocolName() == "http/3" {
-		return "h3"
+	if b.tunnel != nil {
+		switch b.tunnel.protocolName() {
+		case "http/3":
+			return "h3"
+		case "http/1.1":
+			return "h1"
+		}
 	}
 	return "h2"
 }
@@ -88,23 +96,14 @@ func (t *proxyTunnel) h3Session(ctx context.Context) (*http3.ClientConn, error) 
 	if len(addresses) == 0 {
 		return nil, errors.New("HTTP/3 server name could not be resolved")
 	}
-	ips := []net.IPAddr{}
-	for _, a := range addresses {
-		if a.IP.To4() != nil {
-			ips = append(ips, a)
-		}
-	}
-	for _, a := range addresses {
-		if a.IP.To4() == nil {
-			ips = append(ips, a)
-		}
-	}
-	perAttempt := timeout / time.Duration(len(ips))
-	if perAttempt < 3*time.Second {
-		perAttempt = 3 * time.Second
-	}
+	ips := interleaveH3Addresses(addresses)
+	deadline, _ := ctx.Deadline()
 	var failures h3Failures
-	for _, ip := range ips {
+	for i, ip := range ips {
+		perAttempt := time.Until(deadline) / time.Duration(len(ips)-i)
+		if perAttempt <= 0 {
+			break
+		}
 		if ctx.Err() != nil {
 			break
 		}
@@ -119,14 +118,14 @@ func (t *proxyTunnel) h3Session(ctx context.Context) (*http3.ClientConn, error) 
 			continue
 		}
 		attempt, stop := context.WithTimeout(ctx, perAttempt)
-		conn, err := quic.Dial(attempt, udp, &net.UDPAddr{IP: ip.IP, Zone: ip.Zone, Port: int(num(t.server, "port"))}, &tls.Config{RootCAs: t.b.roots, ServerName: str(t.server, "host"), MinVersion: tls.VersionTLS13, NextProtos: []string{"h3"}}, &quic.Config{InitialPacketSize: 1200, HandshakeIdleTimeout: perAttempt, KeepAlivePeriod: 30 * time.Second, MaxIdleTimeout: time.Minute, MaxIncomingStreams: -1})
+		conn, err := quic.Dial(attempt, udp, &net.UDPAddr{IP: ip.IP, Zone: ip.Zone, Port: int(num(t.server, "port"))}, &tls.Config{RootCAs: t.b.roots, ServerName: str(t.server, "host"), MinVersion: tls.VersionTLS13, NextProtos: []string{"h3"}}, &quic.Config{InitialPacketSize: 1200, HandshakeIdleTimeout: perAttempt, KeepAlivePeriod: 30 * time.Second, MaxIdleTimeout: time.Minute, MaxIncomingStreams: -1, EnableDatagrams: true})
 		stop()
 		if err != nil {
 			udp.Close()
 			failures.add(err)
 			continue
 		}
-		transport := &http3.Transport{MaxResponseHeaderBytes: 64 * 1024}
+		transport := &http3.Transport{MaxResponseHeaderBytes: 64 * 1024, EnableDatagrams: true}
 		h = &mobileH3{conn: conn, udp: udp, transport: transport, client: transport.NewClientConn(conn)}
 		t.mu.Lock()
 		if t.closed {
@@ -146,13 +145,13 @@ func (t *proxyTunnel) h3Session(ctx context.Context) (*http3.ClientConn, error) 
 }
 func (t *proxyTunnel) roundTrip(ctx context.Context, req *http.Request) (*http.Response, error) {
 	mode := str(t.settings, "transport")
-	if mode == "auto" && !yes(obj(t.settings, "upstream"), "enabled") {
+	if mode == "auto" {
 		selected, err := t.automatic(ctx)
 		if err != nil {
 			return nil, err
 		}
 		response, err := selected.roundTrip(ctx, req)
-		if err != nil && ctx.Err() == nil && t.ctx.Err() == nil {
+		if err != nil && ctx.Err() == nil && t.ctx.Err() == nil && !isHealthProbe(ctx) {
 			t.fallbackAfter(selected)
 		}
 		return response, err

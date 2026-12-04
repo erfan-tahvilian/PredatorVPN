@@ -1,9 +1,11 @@
+**v2.1.0:** 公開済みファイルは[リリースページ](https://github.com/erfan-tahvilian/PredatorVPN/releases/tag/v2.1.0)から取得できます。[以前のバージョン](https://github.com/erfan-tahvilian/PredatorVPN/releases)も引き続き利用できます。
+
 <p align="center"><a href="README.md">English</a> &nbsp; | &nbsp; <a href="README.fa.md">فارسی</a> &nbsp; | &nbsp; <strong>日本語</strong></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-light.png"><img src="assets/logo.png" width="152" alt="Predator VPN のロゴ"></picture></p>
 
 <p align="center">
-  <img src="docs/readme/badge-version.svg" alt="Version 2.0.7" height="22">
+  <img src="docs/readme/badge-version.svg" alt="Version 2.1.0" height="22">
   <img src="docs/readme/badge-windows.svg" alt="Windows: x64, x86 and ARM64" height="22">
   <img src="docs/readme/badge-macos.svg" alt="macOS: Intel and Apple Silicon" height="22">
   <img src="docs/readme/badge-linux.svg" alt="Linux: x64 and ARM64" height="22">
@@ -11,24 +13,30 @@
 </p>
 
 <p align="center">
-  <a href="#download"><strong>v2.0.7 をダウンロード</strong></a> &nbsp; · &nbsp;
+  <a href="#download"><strong>v2.1.0 をダウンロード</strong></a> &nbsp; · &nbsp;
   <a href="#the-workspace">アプリを見る</a> &nbsp; · &nbsp;
   <a href="#get-connected">接続する</a> &nbsp; · &nbsp;
   <a href="#support-the-project">プロジェクトを支援する</a>
 </p>
 
-**よりプライベートな接続のための、使い慣れたワークスペース。** Predator VPN は、システム VPN、アプリごとのルーティング、接続の操作をデスクトップとスマートフォンで提供します。インターフェースは英語で、ライト、ダーク、システム設定に合わせた外観を選べます。
+**よりプライベートな接続のための、使い慣れたワークスペース。** Predator VPN は、システム VPN、アプリごとのルーティング、接続の操作をデスクトップとスマートフォンで提供します。インターフェースは英語・ペルシャ語（RTL）・日本語のプレビューで、ライト、ダーク、システム設定に合わせた外観を選べます。
 
-**v2.0.7** では DNS の耐障害性が向上し、すべての対応プラットフォームで単一の外部デフォルトサブスクリプションを使用するようになりました。[変更点を見る](https://github.com/erfan-tahvilian/PredatorVPN/releases/tag/v2.0.7).
+**v2.1.0** は接続、ルーティング、診断、インターフェースを改善し、内蔵 WARP フォールバックを追加します。
 
 ## PredatorVPN
 
-### v2.0.7 の新機能
+### v2.1.0 の新機能
 
-- **より安定した接続:** HTTPS のセキュリティを緩めることなく、Android でネットワークの DNS タイムアウトから回復しやすくなりました。
-- **より安全なデスクトップのフォールバック:** サービス DNS の一時的なエラーを、独立した読み取り専用のトランスポートを通じて回復できるようになりました。
-- **シンプルになったサブスクリプション:** デフォルトで設定されるのは外部の Free-v2ray-Configs リストのみになりました。保存されていた古いリポジトリ内のリンクは廃止されました。
-- **これまでどおりの使い心地:** 既存のすべてのアーキテクチャ、アカウント設定、過去のダウンロードは引き続きサポートされます。
+- **接続の安定性と診断:** 時間制限付き接続テスト、ネットワーク変更への対応、明確な接続状態表示、プライバシーに配慮した診断出力。トンネルの HTTPS 確認は漏えいテストではありません。
+- **柔軟なルーティングと接続操作:** クイック接続モード、アプリ一覧の移行、ドメインと CIDR の除外、LAN と IPv4/IPv6 の設定、ローカル HTTP プロキシ、上流プロキシの確認。
+- **接続先、アカウント、通信履歴:** お気に入り、最近確認された接続先、優先する国、アカウントの並べ替え、残り容量の通知、端末内の日別通信量と転送速度の履歴。
+- **暗号化バックアップと更新ファイルの確認:** 選択した設定とアカウントのアドレスを、セッショントークンを含めず暗号化して移行します。更新ファイルの整合性を確認し、Android では APK の識別情報と署名証明書も確認します。
+- **クイック設定と多言語プレビュー:** クイック設定と英語・ペルシャ語・日本語の表示プレビュー。ペルシャ語は右から左へ表示します。一部のシステムダイアログ、プロバイダーのエラー、詳細診断は未翻訳です。
+- **デスクトップの作業環境と起動設定:** 任意のコンパクトウィンドウ、起動設定、キーボードショートカット、多言語対応のトレイ操作。デスクトップのキルスイッチは利用できません。
+- **Android 統合:** ホームウィジェット、クイック設定、TV 操作、OS 管理の Always-on VPN と Lockdown。
+- **内蔵 WARP:** Windows、macOS、Linux、Android で外部クライアントのインストールが不要。
+
+**制限事項:** HTTP/1.1、HTTP/2、HTTP/3 と自動フォールバックに対応。UDP はサービス側の対応を条件に CONNECT-UDP のポート 80、443、3478、8080、8443、49152–65534 を使用します。その他の UDP は設定済みの例外と DNS を除いて遮断されます。WARP H2 フォールバックは TCP のみです。Android Lockdown は OS が管理し、デスクトップ専用 Kill Switch は今後のバージョンに延期されました。ネットワークやサービスによって接続結果は異なり、すべての端末での漏えい防止を保証するものではありません。
 
 使い始めるには、サービスアカウントでサインインしてください。サービスの利用資格、提供状況、データ通信量の上限が適用されます。Predator VPN は独立したクライアントであり、外部のサービスプロバイダーとは提携していません。
 
@@ -36,19 +44,19 @@
 
 ## 📥 ダウンロード
 
-**v2.0.7** · [リリースノートとすべてのファイル](https://github.com/erfan-tahvilian/PredatorVPN/releases/tag/v2.0.7) · [SHA-256 チェックサム](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/SHA256SUMS.txt)
+**v2.1.0** · [リリースノートとすべてのファイル](https://github.com/erfan-tahvilian/PredatorVPN/releases/tag/v2.1.0) · [SHA-256 チェックサム](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/SHA256SUMS.txt)
 
 お使いの OS とプロセッサーに合ったパッケージを選んでください。デスクトップ向けにはインストーラーとポータブル版のアーカイブがあり、Android 向けのパッケージは署名済みの APK です。
 
 デスクトップ向けインストーラー、macOS のディスクイメージ、Linux の AppImage は、アプリケーションと VPN エンジンをすべて含みつつ、コンパクトにパッケージ化されています。ポータブル版の ZIP アーカイブはサイズが大きくなることがあります。
 
 <p align="center">
-  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-x64.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-windows-dark.svg"><img src="docs/readme/download-windows-light.svg" width="300" alt="Windows x64 インストーラー"></picture></a> &nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-macOS-arm64.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-macos-dark.svg"><img src="docs/readme/download-macos-light.svg" width="300" alt="macOS Apple Silicon"></picture></a>
+  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-x64.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-windows-dark.svg"><img src="docs/readme/download-windows-light.svg" width="300" alt="Windows x64 インストーラー"></picture></a> &nbsp;&nbsp;&nbsp;
+  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-macOS-arm64.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-macos-dark.svg"><img src="docs/readme/download-macos-light.svg" width="300" alt="macOS Apple Silicon"></picture></a>
 </p>
 <p align="center">
-  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-x86_64.AppImage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-linux-dark.svg"><img src="docs/readme/download-linux-light.svg" width="300" alt="Linux x64 AppImage"></picture></a> &nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-arm64-v8a.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-android-dark.svg"><img src="docs/readme/download-android-light.svg" width="300" alt="Android ARM64 APK"></picture></a>
+  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-x86_64.AppImage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-linux-dark.svg"><img src="docs/readme/download-linux-light.svg" width="300" alt="Linux x64 AppImage"></picture></a> &nbsp;&nbsp;&nbsp;
+  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-arm64-v8a.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-android-dark.svg"><img src="docs/readme/download-android-light.svg" width="300" alt="Android ARM64 APK"></picture></a>
 </p>
 
 一般的なデバイス向けのクイックダウンロードです。**対応しているすべてのアーキテクチャは以下の一覧にあります。**
@@ -57,18 +65,18 @@
 
 | プラットフォーム | プロセッサー | パッケージ | おすすめの用途 |
 | :--- | :---: | :--- | :--- |
-| **Windows**<br><sub>Windows 10 以降</sub> | **x64** | [![Windows setup x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x64-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-x64.exe) &nbsp; [![Windows portable x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x64-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-x64.zip) | ほとんどの Intel / AMD PC |
-|  | **x86** | [![Windows setup x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x86-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-x86.exe) &nbsp; [![Windows portable x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x86-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-x86.zip) | 32 ビット版 Windows の PC |
-|  | **ARM64** | [![Windows setup ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-arm64-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-arm64.exe) &nbsp; [![Windows portable ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-arm64-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-arm64.zip) | ARM 版 Windows 11 |
-| **macOS**<br><sub>macOS 13 以降</sub> | **Apple Silicon** | [![macOS dmg Apple Silicon](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-arm64-dmg.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-macOS-arm64.dmg) &nbsp; [![macOS zip Apple Silicon](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-arm64-zip.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-macOS-arm64.zip) | M シリーズの Mac |
-|  | **Intel x64** | [![macOS dmg Intel x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-x64-dmg.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-macOS-x64.dmg) &nbsp; [![macOS zip Intel x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-x64-zip.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-macOS-x64.zip) | Intel プロセッサー搭載の Mac |
-| **Linux**<br><sub>64 ビットデスクトップ</sub> | **x64** | [![Linux appimage x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-appimage.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-x86_64.AppImage) &nbsp; [![Linux deb x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-deb.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Linux-x64.deb) &nbsp; [![Linux rpm x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-rpm.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Linux-x64.rpm) | Intel / AMD の Linux デスクトップ |
-|  | **ARM64** | [![Linux appimage ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-appimage.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-aarch64.AppImage) &nbsp; [![Linux deb ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-deb.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Linux-arm64.deb) &nbsp; [![Linux rpm ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-rpm.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Linux-arm64.rpm) | 64 ビット ARM の Linux デスクトップ |
-| **Android**<br><sub>Android 8 以降</sub> | **ARM64** | [![Android apk ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-arm64-v8a-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-arm64-v8a.apk) | 最近のほとんどの Android スマートフォン |
-|  | **Universal** | [![Android apk Universal](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-universal-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-universal.apk) | 対応するすべてのアーキテクチャ。ファイルサイズは大きめです |
-|  | **ARMv7** | [![Android apk ARMv7](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-armeabi-v7a-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-armeabi-v7a.apk) | 32 ビット ARM のデバイス |
-|  | **x86_64** | [![Android apk x86_64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-x86_64-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-x86_64.apk) | 64 ビット Intel のデバイス / エミュレーター |
-|  | **x86** | [![Android apk x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-x86-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-x86.apk) | 32 ビット Intel のデバイス / エミュレーター |
+| **Windows**<br><sub>Windows 10 以降</sub> | **x64** | [![Windows setup x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x64-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-x64.exe) &nbsp; [![Windows portable x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x64-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-x64.zip) | ほとんどの Intel / AMD PC |
+|  | **x86** | [![Windows setup x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x86-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-x86.exe) &nbsp; [![Windows portable x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x86-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-x86.zip) | 32 ビット版 Windows の PC |
+|  | **ARM64** | [![Windows setup ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-arm64-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-arm64.exe) &nbsp; [![Windows portable ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-arm64-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-arm64.zip) | ARM 版 Windows 11 |
+| **macOS**<br><sub>macOS 13 以降</sub> | **Apple Silicon** | [![macOS dmg Apple Silicon](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-arm64-dmg.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-macOS-arm64.dmg) &nbsp; [![macOS zip Apple Silicon](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-arm64-zip.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-macOS-arm64.zip) | M シリーズの Mac |
+|  | **Intel x64** | [![macOS dmg Intel x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-x64-dmg.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-macOS-x64.dmg) &nbsp; [![macOS zip Intel x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-x64-zip.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-macOS-x64.zip) | Intel プロセッサー搭載の Mac |
+| **Linux**<br><sub>64 ビットデスクトップ</sub> | **x64** | [![Linux appimage x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-appimage.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-x86_64.AppImage) &nbsp; [![Linux deb x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-deb.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Linux-x64.deb) &nbsp; [![Linux rpm x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-rpm.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Linux-x64.rpm) | Intel / AMD の Linux デスクトップ |
+|  | **ARM64** | [![Linux appimage ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-appimage.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-aarch64.AppImage) &nbsp; [![Linux deb ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-deb.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Linux-arm64.deb) &nbsp; [![Linux rpm ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-rpm.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Linux-arm64.rpm) | 64 ビット ARM の Linux デスクトップ |
+| **Android**<br><sub>Android 8 以降</sub> | **ARM64** | [![Android apk ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-arm64-v8a-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-arm64-v8a.apk) | 最近のほとんどの Android スマートフォン |
+|  | **Universal** | [![Android apk Universal](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-universal-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-universal.apk) | 対応するすべてのアーキテクチャ。ファイルサイズは大きめです |
+|  | **ARMv7** | [![Android apk ARMv7](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-armeabi-v7a-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-armeabi-v7a.apk) | 32 ビット ARM のデバイス |
+|  | **x86_64** | [![Android apk x86_64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-x86_64-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-x86_64.apk) | 64 ビット Intel のデバイス / エミュレーター |
+|  | **x86** | [![Android apk x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-x86-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-x86.apk) | 32 ビット Intel のデバイス / エミュレーター |
 
 <!-- predatorvpn-downloads:end -->
 
@@ -113,7 +121,7 @@
   <img src="docs/readme/routing-light.svg" width="1440" loading="lazy" alt="Only selected: 選択したアプリが VPN を使い、ほかのアプリは直接接続します。Exclude selected: 選択したアプリが直接接続し、ほかのアプリは VPN を使います。">
 </picture>
 
-デスクトップのルーティングはアプリケーションのプロセス名に基づき、macOS ではアプリのヘルパープロセスも含まれます。Linux のアプリ検出にはデスクトップランチャーを使用します。サンドボックス化されたアプリやラッパー経由で起動するアプリでは、実際のプロセス名を手動で入力する必要がある場合があります。Android のルーティングはアプリケーションのパッケージに基づきます。ローカルネットワークの通信はトンネルを経由しません。対応プロトコルについては[ネットワークのサポート](#network-support)をご覧ください。
+デスクトップのルーティングはアプリケーションのプロセス名に基づき、macOS ではアプリのヘルパープロセスも含まれます。Linux のアプリ検出にはデスクトップランチャーを使用します。サンドボックス化されたアプリやラッパー経由で起動するアプリでは、実際のプロセス名を手動で入力する必要がある場合があります。Android のルーティングはアプリケーションのパッケージに基づきます。ローカルネットワークへのアクセスを設定できます。明示的なルーティング例外はトンネルをバイパスする場合があります。対応プロトコルについては[ネットワークのサポート](#network-support)をご覧ください。
 
 アップデートの確認はアプリを開いたときに始まり、フォアグラウンドに戻ったときに更新されます。新しい安定版リリースは、お使いのデバイスに合った直接ダウンロードとともに表示されます。リリースのハイライトは、アップデートのたびに一度だけ表示されます。Android では、ロケーションの確認がロケーションの選択や接続を妨げずに実行され、戻るボタンを押すとアプリを終了する前に Overview に戻ります。
 
@@ -192,8 +200,8 @@ Predator VPN はサードパーティの VPN インフラ上に構築された�
 
 | 対応していること | 知っておくべき制限 |
 | :--- | :--- |
-| トンネルを経由する TCP 通信と DNS | ブラウザーの QUIC やゲームを含む、アプリケーション全般の UDP には対応していません。 |
-| Predator VPN とエッジ間の HTTP/2 over TLS または HTTP/3 over QUIC | HTTP/3 には、送信方向の UDP が使えることが必要です。Automatic では、証明書を検証した小さな HTTPS リクエストを両方のプロトコルで比較し、最初に動作した経路を使い続けます。プロトコルの選択で測定するのは接続の応答性であり、継続的なダウンロード速度ではありません。 |
+| トンネル経由の TCP と DNS、サービス承認を条件とする限定的な UDP | ブラウザーの QUIC やゲームを含む一般 UDP は未検証です。 |
+| Predator VPN とエッジ間の HTTP/1.1、HTTP/2 over TLS または HTTP/3 over QUIC | HTTP/3 には送信方向の UDP が必要です。Automatic は有効な HTTPS 検証に基づいて経路を選択します。継続的なダウンロード速度を保証するものではありません。 |
 | 設定可能なトンネル経由の DNS とアップストリームプロキシ | ローカルネットワークの通信と、直接接続にルーティングされたアプリはトンネルを経由しません。 |
 | アプリごとのルーティングとプロキシのみの接続 | 常時有効なキルスイッチはありません。 |
 
@@ -216,7 +224,7 @@ Predator VPN は、Windows、macOS、Linux、Android のすべてで **[GNU Gene
 <details>
 <summary><strong>サードパーティのソフトウェアと対応するソースコード</strong></summary>
 
-- **sing-box** - GPL-3.0-or-later で、アップストリームの名称に関する条件が付いています。対応するソースコードそのものを [sing-box-1.12.0-source.tar.gz](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/sing-box-1.12.0-source.tar.gz) として同梱しています。[表示](licenses/sing-box-NOTICE.txt)と[ソースからのビルド手順](https://sing-box.sagernet.org/installation/build-from-source/)をご覧ください。
+- **sing-box** - GPL-3.0-or-later で、アップストリームの名称に関する条件が付いています。対応するソースコードそのものを [sing-box-1.12.0-source.tar.gz](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/sing-box-1.12.0-source.tar.gz) として同梱しています。[表示](licenses/sing-box-NOTICE.txt)と[ソースからのビルド手順](https://sing-box.sagernet.org/installation/build-from-source/)をご覧ください。
 - **Wintun** - Windows パッケージに同梱されているライセンスのもとで再配布しています。[Wintun](https://www.wintun.net/) をご覧ください。
 - **Electron、Chromium、Node.js と npm の依存関係** - 表示はデスクトップ版の配布物に含まれています。Android のネイティブ依存関係の表示は APK のアセットに含まれています。
 - **HTTP/3 トランスポート** - quic-go、qpack、Go の依存関係には、それぞれの MIT/BSD の表示が適用されます。[トランスポートの表示](licenses/http3-NOTICE.txt)をご覧ください。

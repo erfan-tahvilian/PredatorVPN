@@ -1,12 +1,21 @@
 <div dir="rtl">
+
+**نسخهٔ 2.1.0:** فایل‌های منتشرشده در [صفحهٔ انتشار](https://github.com/erfan-tahvilian/PredatorVPN/releases/tag/v2.1.0) قابل دریافت هستند. [نسخه‌های قبلی](https://github.com/erfan-tahvilian/PredatorVPN/releases) نیز محفوظ می‌مانند.
+
 ## PredatorVPN
 
-### تغییرات نسخهٔ 2.0.7
+### تغییرات نسخهٔ 2.1.0
 
-- **رفع مشکل DNS اندروید:** بازیابی امن درخواست‌های سرویس در صورت پاسخ‌ندادن DNS شبکه، با حفظ اعتبارسنجی HTTPS.
-- **بهبود اتصال دسکتاپ:** مدیریت بهتر خطاهای موقت DNS بدون ارسال دوبارهٔ درخواست‌های حساس ورود.
-- **یک منبع اشتراک پیش‌فرض:** فقط لینک Free-v2ray-Configs در برنامه باقی می‌ماند و لینک قدیمی داخلی از تنظیمات ذخیره‌شده حذف می‌شود.
-- **حفظ تنظیمات و سازگاری:** نسخه‌های قبلی و تنظیمات حساب، تم و Split Tunneling دست‌نخورده می‌مانند.
+- **پایداری اتصال و عیب‌یابی:** آزمون محدود اتصال، مدیریت تغییر شبکه، نمایش دقیق‌تر سلامت تونل و خروجی فیلترشده عیب‌یابی. موفقیت آزمون HTTPS تونل به معنای تأیید جلوگیری از نشت نیست.
+- **کنترل اتصال و مسیریابی منعطف:** حالت‌های سریع اتصال، انتقال فهرست برنامه‌ها، استثناهای دامنه و CIDR، ترجیحات LAN و IPv4/IPv6، پراکسی HTTP محلی و بررسی پراکسی بالادستی.
+- **موقعیت‌ها، حساب‌ها و تاریخچه ترافیک:** علاقه‌مندی‌ها، موقعیت‌های اخیراً تأییدشده، کشورهای ترجیحی، مرتب‌سازی حساب‌ها، هشدار سهمیه و تاریخچه محلی ترافیک روزانه و نرخ انتقال.
+- **پشتیبان رمزنگاری‌شده و بررسی به‌روزرسانی:** انتقال ترجیحات منتخب و نشانی حساب‌ها بدون توکن نشست در پشتیبان رمزنگاری‌شده. بررسی صحت فایل به‌روزرسانی؛ اندروید هویت و گواهی امضای APK را نیز بررسی می‌کند.
+- **تنظیمات سریع و پیش‌نمایش چندزبانه:** تنظیمات سریع و رابط انگلیسی، فارسی و ژاپنی به‌صورت آزمایشی، شامل فارسی راست‌به‌چپ. برخی پنجره‌های بومی، خطاهای سرویس‌دهنده و جزئیات عیب‌یابی ترجمه نشده‌اند.
+- **فضای کار دسکتاپ و گزینه‌های راه‌اندازی:** پنجره جمع‌وجور اختیاری، ترجیحات راه‌اندازی، میانبرهای صفحه‌کلید و کنترل‌های ترجمه‌شده سینی سیستم. Kill Switch دسکتاپ در دسترس نیست.
+- **امکانات اندروید:** ویجت، Quick Settings، ناوبری تلویزیون و قابلیت‌های سیستمی Always-on VPN و Block connections without VPN.
+- **WARP داخلی:** مسیر جایگزین اتصال در ویندوز، مک، لینوکس و اندروید، بدون نیاز به نصب برنامهٔ خارجی.
+
+**محدودیت‌ها:** HTTP/1.1، HTTP/2 و HTTP/3 با اتصال احرازشده و انتخاب خودکار مسیر پشتیبانی می‌شوند. UDP محدود از CONNECT-UDP روی پورت‌های 80، 443، 3478، 8080، 8443 و 49152–65534، مشروط به پذیرش سرویس، عبور می‌کند. سایر UDP به‌جز استثناهای تنظیم‌شده و DNS مسدود می‌شود. مسیر جایگزین WARP مبتنی بر H2 فقط TCP حمل می‌کند. Lockdown اندروید توسط سیستم‌عامل مدیریت می‌شود؛ Kill Switch اختصاصی دسکتاپ به نسخه‌های بعد منتقل شده است. عملکرد اتصال به شبکه و سرویس وابسته است و تضمین عدم نشت در تمام دستگاه‌ها ارائه نمی‌شود.
 
 <p align="center"><a href="README.md">English</a> &nbsp; | &nbsp; <strong>فارسی</strong> &nbsp; | &nbsp; <a href="README.ja.md">日本語</a></p>
 
@@ -27,29 +36,29 @@
   <a href="#support-the-project">حمایت از پروژه</a>
 </p>
 
-**محیطی آشنا برای اتصالی خصوصی‌تر.** Predator VPN اتصال سراسری دستگاه، مسیریابی بر اساس برنامه و مدیریت اتصال را در رایانه و گوشی در اختیار شما می‌گذارد. رابط برنامه انگلیسی است و از پوسته‌های روشن، تیره و هماهنگ با سیستم پشتیبانی می‌کند.
+**محیطی آشنا برای اتصالی خصوصی‌تر.** Predator VPN اتصال سراسری دستگاه، مسیریابی بر اساس برنامه و مدیریت اتصال را در رایانه و گوشی در اختیار شما می‌گذارد. رابط برنامه پیش‌نمایش انگلیسی، فارسی (راست‌به‌چپ) و ژاپنی دارد و از پوسته‌های روشن، تیره و هماهنگ با سیستم پشتیبانی می‌کند.
 
 برای شروع، با حساب سرویس وارد شوید. دسترسی به سرویس و میزان مصرف مجاز، تابع شرایط سرویس است. Predator VPN یک کلاینت مستقل است و وابستگی سازمانی به ارائه‌دهندهٔ سرویس ندارد.
 
-**نسخهٔ 2.0.6** با بهبود پایداری اتصال، ورود به حساب و کنترل مسیر‌دهی برنامه‌ها منتشر شده است. [مشاهدهٔ تغییرات نسخه](https://github.com/erfan-tahvilian/PredatorVPN/releases/tag/v2.0.7).
+**نسخهٔ 2.1.0** شامل بهبودهای اتصال، مسیریابی و رابط کاربری است. [یادداشت انتشار](https://github.com/erfan-tahvilian/PredatorVPN/releases/tag/v2.1.0).
 
 <a name="download"></a>
 
 ## 📥 دانلود
 
-**نسخهٔ ۲.۰.۱** · [یادداشت انتشار و همهٔ فایل‌ها](https://github.com/erfan-tahvilian/PredatorVPN/releases/tag/v2.0.7) · [هش‌های SHA-256](https://github.com/erfan-tahvilian/PredatorVPN/releases/latest)
+**نسخهٔ ۲.۱.۰** · [یادداشت انتشار و همهٔ فایل‌ها](https://github.com/erfan-tahvilian/PredatorVPN/releases/tag/v2.1.0) · [هش‌های SHA-256](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/SHA256SUMS.txt)
 
 بستهٔ متناسب با سیستم‌عامل و پردازندهٔ دستگاهتان را انتخاب کنید. نسخه‌های دسکتاپ به‌صورت نصب‌کننده و فایل قابل‌حمل ارائه می‌شوند؛ بسته‌های اندروید، فایل‌های APK امضاشده هستند.
 
 نصب‌کننده‌های دسکتاپ، فایل‌های DMG مک و AppImage لینوکس با فشرده‌سازی بهتر و با حفظ همهٔ فایل‌های برنامه و هستهٔ VPN ارائه می‌شوند. حجم فایل‌های ZIP قابل‌حمل می‌تواند بیشتر باشد.
 
 <p align="center">
-  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-x64.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-windows-dark.svg"><img src="docs/readme/download-windows-light.svg" width="300" alt="Windows x64 installer"></picture></a> &nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-macOS-arm64.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-macos-dark.svg"><img src="docs/readme/download-macos-light.svg" width="300" alt="macOS Apple Silicon"></picture></a>
+  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-x64.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-windows-dark.svg"><img src="docs/readme/download-windows-light.svg" width="300" alt="Windows x64 installer"></picture></a> &nbsp;&nbsp;&nbsp;
+  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-macOS-arm64.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-macos-dark.svg"><img src="docs/readme/download-macos-light.svg" width="300" alt="macOS Apple Silicon"></picture></a>
 </p>
 <p align="center">
-  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-x86_64.AppImage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-linux-dark.svg"><img src="docs/readme/download-linux-light.svg" width="300" alt="Linux x64 AppImage"></picture></a> &nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-arm64-v8a.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-android-dark.svg"><img src="docs/readme/download-android-light.svg" width="300" alt="Android ARM64 APK"></picture></a>
+  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-x86_64.AppImage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-linux-dark.svg"><img src="docs/readme/download-linux-light.svg" width="300" alt="Linux x64 AppImage"></picture></a> &nbsp;&nbsp;&nbsp;
+  <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-arm64-v8a.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-android-dark.svg"><img src="docs/readme/download-android-light.svg" width="300" alt="Android ARM64 APK"></picture></a>
 </p>
 
 دانلود سریع برای دستگاه‌های رایج. **همهٔ معماری‌های پشتیبانی‌شده در جدول‌های زیر آمده‌اند.**
@@ -58,18 +67,18 @@
 
 | سیستم‌عامل | پردازنده | دریافت بسته | مناسب برای |
 | ---: | :---: | :---: | ---: |
-| **ویندوز**<br><sub>ویندوز ۱۰ یا جدیدتر</sub> | **x64** | [![Windows setup x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x64-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-x64.exe) &nbsp; [![Windows portable x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x64-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-x64.zip) | بیشتر رایانه‌های اینتل و AMD |
-|  | **x86** | [![Windows setup x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x86-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-x86.exe) &nbsp; [![Windows portable x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x86-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-x86.zip) | رایانه‌های با ویندوز ۳۲ بیتی |
-|  | **ARM64** | [![Windows setup ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-arm64-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-arm64.exe) &nbsp; [![Windows portable ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-arm64-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Windows-arm64.zip) | ویندوز ۱۱ روی پردازندهٔ ARM |
-| **مک**<br><sub>مک ۱۳ یا جدیدتر</sub> | **Apple Silicon** | [![macOS dmg Apple Silicon](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-arm64-dmg.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-macOS-arm64.dmg) &nbsp; [![macOS zip Apple Silicon](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-arm64-zip.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-macOS-arm64.zip) | مک‌های مجهز به تراشهٔ سری M |
-|  | **Intel x64** | [![macOS dmg Intel x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-x64-dmg.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-macOS-x64.dmg) &nbsp; [![macOS zip Intel x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-x64-zip.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-macOS-x64.zip) | مک‌های مجهز به پردازندهٔ اینتل |
-| **لینوکس**<br><sub>دسکتاپ ۶۴ بیتی</sub> | **x64** | [![Linux appimage x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-appimage.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-x86_64.AppImage) &nbsp; [![Linux deb x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-deb.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Linux-x64.deb) &nbsp; [![Linux rpm x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-rpm.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Linux-x64.rpm) | دسکتاپ لینوکس با پردازندهٔ اینتل یا AMD |
-|  | **ARM64** | [![Linux appimage ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-appimage.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-aarch64.AppImage) &nbsp; [![Linux deb ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-deb.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Linux-arm64.deb) &nbsp; [![Linux rpm ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-rpm.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Linux-arm64.rpm) | دسکتاپ لینوکس با پردازندهٔ ARM ۶۴ بیتی |
-| **اندروید**<br><sub>اندروید ۸ یا جدیدتر</sub> | **ARM64** | [![Android apk ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-arm64-v8a-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-arm64-v8a.apk) | بیشتر گوشی‌های اندرویدی امروزی |
-|  | **Universal** | [![Android apk Universal](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-universal-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-universal.apk) | تمام معماری‌های پشتیبانی‌شده؛ فایل بزرگ‌تر |
-|  | **ARMv7** | [![Android apk ARMv7](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-armeabi-v7a-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-armeabi-v7a.apk) | دستگاه‌های ARM سی و دو بیتی |
-|  | **x86_64** | [![Android apk x86_64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-x86_64-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-x86_64.apk) | دستگاه‌ها و شبیه‌سازهای اینتل ۶۴ بیتی |
-|  | **x86** | [![Android apk x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-x86-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/PredatorVPN-2.0.7-Android-x86.apk) | دستگاه‌ها و شبیه‌سازهای اینتل ۳۲ بیتی |
+| **ویندوز**<br><sub>ویندوز ۱۰ یا جدیدتر</sub> | **x64** | [![Windows setup x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x64-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-x64.exe) &nbsp; [![Windows portable x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x64-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-x64.zip) | بیشتر رایانه‌های اینتل و AMD |
+|  | **x86** | [![Windows setup x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x86-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-x86.exe) &nbsp; [![Windows portable x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-x86-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-x86.zip) | رایانه‌های با ویندوز ۳۲ بیتی |
+|  | **ARM64** | [![Windows setup ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-arm64-setup.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-arm64.exe) &nbsp; [![Windows portable ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Windows-arm64-portable.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Windows-arm64.zip) | ویندوز ۱۱ روی پردازندهٔ ARM |
+| **مک**<br><sub>مک ۱۳ یا جدیدتر</sub> | **Apple Silicon** | [![macOS dmg Apple Silicon](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-arm64-dmg.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-macOS-arm64.dmg) &nbsp; [![macOS zip Apple Silicon](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-arm64-zip.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-macOS-arm64.zip) | مک‌های مجهز به تراشهٔ سری M |
+|  | **Intel x64** | [![macOS dmg Intel x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-x64-dmg.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-macOS-x64.dmg) &nbsp; [![macOS zip Intel x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/macOS-x64-zip.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-macOS-x64.zip) | مک‌های مجهز به پردازندهٔ اینتل |
+| **لینوکس**<br><sub>دسکتاپ ۶۴ بیتی</sub> | **x64** | [![Linux appimage x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-appimage.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-x86_64.AppImage) &nbsp; [![Linux deb x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-deb.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Linux-x64.deb) &nbsp; [![Linux rpm x64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-x64-rpm.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Linux-x64.rpm) | دسکتاپ لینوکس با پردازندهٔ اینتل یا AMD |
+|  | **ARM64** | [![Linux appimage ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-appimage.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-aarch64.AppImage) &nbsp; [![Linux deb ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-deb.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Linux-arm64.deb) &nbsp; [![Linux rpm ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Linux-arm64-rpm.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Linux-arm64.rpm) | دسکتاپ لینوکس با پردازندهٔ ARM ۶۴ بیتی |
+| **اندروید**<br><sub>اندروید ۸ یا جدیدتر</sub> | **ARM64** | [![Android apk ARM64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-arm64-v8a-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-arm64-v8a.apk) | بیشتر گوشی‌های اندرویدی امروزی |
+|  | **Universal** | [![Android apk Universal](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-universal-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-universal.apk) | تمام معماری‌های پشتیبانی‌شده؛ فایل بزرگ‌تر |
+|  | **ARMv7** | [![Android apk ARMv7](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-armeabi-v7a-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-armeabi-v7a.apk) | دستگاه‌های ARM سی و دو بیتی |
+|  | **x86_64** | [![Android apk x86_64](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-x86_64-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-x86_64.apk) | دستگاه‌ها و شبیه‌سازهای اینتل ۶۴ بیتی |
+|  | **x86** | [![Android apk x86](https://raw.githubusercontent.com/erfan-tahvilian/PredatorVPN/main/docs/readme/download-badges/Android-x86-apk.svg)](https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/PredatorVPN-2.1.0-Android-x86.apk) | دستگاه‌ها و شبیه‌سازهای اینتل ۳۲ بیتی |
 
 <!-- predatorvpn-downloads:end -->
 
@@ -114,7 +123,7 @@
   <img src="docs/readme/routing-light.svg" width="1440" loading="lazy" alt="فقط انتخاب‌شده‌ها: برنامه‌های انتخاب‌شده از وی‌پی‌ان و بقیه مستقیم وصل می‌شوند. به‌جز انتخاب‌شده‌ها: برنامه‌های انتخاب‌شده مستقیم و بقیه از وی‌پی‌ان وصل می‌شوند.">
 </picture>
 
-در دسکتاپ، مسیریابی بر اساس نام فرایند برنامه انجام می‌شود؛ در مک، فرایندهای کمکی برنامه نیز در نظر گرفته می‌شوند. در اندروید، مبنا نام بستهٔ برنامه است. ترافیک شبکهٔ محلی از تونل عبور نمی‌کند. برای اطلاع از پروتکل‌ها، بخش [پشتیبانی شبکه](#network-support) را ببینید.
+در دسکتاپ، مسیریابی بر اساس نام فرایند برنامه انجام می‌شود؛ در مک، فرایندهای کمکی برنامه نیز در نظر گرفته می‌شوند. در اندروید، مبنا نام بستهٔ برنامه است. دسترسی شبکه محلی قابل تنظیم است؛ استثناهای صریح مسیریابی می‌توانند خارج از تونل عبور کنند. برای اطلاع از پروتکل‌ها، بخش [پشتیبانی شبکه](#network-support) را ببینید.
 
 بررسی به‌روزرسانی از زمان بازشدن برنامه آغاز می‌شود و هنگام بازگشت به برنامه نیز تازه می‌شود. با انتشار نسخهٔ پایدار جدید، برنامه اعلان به‌روزرسانی و لینک دانلود متناسب با دستگاه شما را نمایش می‌دهد. تغییرات نسخه نیز پس از هر به‌روزرسانی یک بار نمایش داده می‌شوند. در اندروید، انتخاب لوکیشن و اتصال هنگام بررسی پینگ امکان‌پذیر است؛ دکمهٔ بازگشت نیز پیش از خروج، شما را به Overview می‌برد.
 
@@ -187,13 +196,13 @@ APK را نصب کنید و در صورت درخواست، اجازهٔ نصب �
 
 ## 🌐 پشتیبانی شبکه
 
-اتصال برنامه به سرور از HTTP/2 روی TLS یا HTTP/3 روی QUIC استفاده می‌کند. HTTP/3 به دسترسی UDP شبکه نیاز دارد؛ حالت Automatic یک درخواست کوچک HTTPS با بررسی گواهی را از هر دو پروتکل مقایسه می‌کند و مسیری را نگه می‌دارد که زودتر پاسخ معتبر بدهد. این انتخاب، زمان پاسخ اتصال را می‌سنجد و تضمین سرعت دانلود طولانی نیست. انتقال عمومی UDP برنامه‌ها، از جمله QUIC مرورگر و بازی‌ها، پشتیبانی نمی‌شود.
+اتصال برنامه به سرور از HTTP/1.1، HTTP/2 روی TLS یا HTTP/3 روی QUIC استفاده می‌کند. HTTP/3 به دسترسی UDP شبکه نیاز دارد؛ حالت Automatic بر اساس بررسی HTTPS معتبر مسیر مناسب را انتخاب می‌کند. انتخاب پروتکل تضمین سرعت دانلود نیست. UDP محدود مشروط به پذیرش سرویس است؛ پشتیبانی عمومی UDP هنوز تأیید نشده است.
 
 Predator VPN یک کلاینت مستقل بر پایهٔ زیرساخت وی‌پی‌ان سرویس اتصال شخص ثالث است و اتصال‌های آن از سرورهای لبهٔ شبکهٔ لبه‌ای عبور می‌کنند. شرایط حساب، دسترسی منطقه‌ای و سهمیهٔ مصرف را سرویس تعیین می‌کند.
 
 | قابلیت‌های پشتیبانی‌شده | محدودیت‌ها |
 | ---: | ---: |
-| عبور ترافیک TCP و DNS از تونل | ترافیک عمومی UDP برنامه‌ها، از جمله QUIC مرورگر، پشتیبانی نمی‌شود. |
+| عبور TCP و DNS از تونل؛ UDP محدود مشروط به پذیرش سرویس | پشتیبانی عمومی UDP، از جمله بازی و QUIC مرورگر، هنوز تأیید نشده است. |
 | DNS قابل‌تنظیم درون تونل و پراکسی بالادستی | ترافیک شبکهٔ محلی و برنامه‌های دارای اتصال مستقیم از تونل عبور نمی‌کنند. |
 | مسیریابی بر اساس برنامه و اتصال فقط از طریق پراکسی | قابلیت قطع اضطراری پایدار (Kill Switch) وجود ندارد. |
 
@@ -217,7 +226,7 @@ Predator VPN در ویندوز، مک، لینوکس و اندروید تحت **
 <summary><strong>نرم‌افزارهای ثالث و سورس متناظر</strong></summary>
 
 <ul dir="rtl">
-<li dir="rtl"><strong>sing-box</strong> - تحت GPL-3.0-or-later و شرط نام‌گذاری پروژهٔ اصلی. سورس دقیق متناظر در فایل <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.0.7/sing-box-1.12.0-source.tar.gz">sing-box-1.12.0-source.tar.gz</a> ارائه شده است. <a href="licenses/sing-box-NOTICE.txt">اعلان مجوز</a> و <a href="https://sing-box.sagernet.org/installation/build-from-source/">راهنمای ساخت از سورس</a> را ببینید.</li>
+<li dir="rtl"><strong>sing-box</strong> - تحت GPL-3.0-or-later و شرط نام‌گذاری پروژهٔ اصلی. سورس دقیق متناظر در فایل <a href="https://github.com/erfan-tahvilian/PredatorVPN/releases/download/v2.1.0/sing-box-1.12.0-source.tar.gz">sing-box-1.12.0-source.tar.gz</a> ارائه شده است. <a href="licenses/sing-box-NOTICE.txt">اعلان مجوز</a> و <a href="https://sing-box.sagernet.org/installation/build-from-source/">راهنمای ساخت از سورس</a> را ببینید.</li>
 <li dir="rtl"><strong>Wintun</strong> - تحت مجوز همراه بسته‌های ویندوز بازتوزیع می‌شود. <a href="https://www.wintun.net/">وب‌سایت Wintun</a> را ببینید.</li>
 <li dir="rtl"><strong>Electron، Chromium، Node.js و وابستگی‌های npm</strong> - اعلان‌ها در بسته‌های دسکتاپ قرار دارند. اعلان وابستگی‌های بومی اندروید در محتوای APK گنجانده شده‌اند.</li>
 <li dir="rtl"><strong>flag-icons</strong> - تحت مجوز MIT؛ <a href="licenses/flag-icons-MIT.txt">اعلان مجوز</a> را ببینید.</li>

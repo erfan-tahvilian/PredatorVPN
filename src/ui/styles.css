@@ -81,3 +81,96 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(5px)}
 .bootstrap-source-action:disabled{opacity:.35;cursor:default;}
 .bootstrap-source-action:hover:not(:disabled),.bootstrap-add-source:hover{border-color:var(--accent,#f5a623);}
 @media(max-width:700px){.bootstrap-source-row{grid-template-columns:1fr;}}
+
+.advanced-connection{margin:12px 0;padding:12px;border:1px solid var(--border,#5b606a);border-radius:10px}.advanced-connection summary{cursor:pointer;font-weight:600}.advanced-connection[open] summary{margin-bottom:12px}.advanced-connection .button-row{align-items:center;flex-wrap:wrap}.advanced-connection input{min-width:100px;max-width:180px}.advanced-connection small{display:block;margin-top:8px}
+
+.location-preferences{margin:12px 0;display:grid;gap:8px}.location-filters,.location-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.location-filters button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}.location-options{justify-content:space-between}.location-preferences p{margin:0}.server-row .server-favorite{min-width:40px;min-height:40px;font-size:21px;line-height:1;color:var(--muted);background:transparent;border-color:transparent;padding:4px}.server-row .server-favorite[aria-pressed="true"]{color:var(--accent)}.server-row .server-favorite:focus-visible{outline:2px solid var(--accent)}.preferred-country-list{max-height:45vh;overflow:auto;display:grid;gap:8px;margin:12px 0}.preferred-country-list label{display:flex;flex-direction:row;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:8px}.preferred-country-list input{width:20px;height:20px;flex-shrink:0}.preferred-country-list span{overflow-wrap:anywhere}#preferred-countries-dialog{max-width:min(460px,calc(100vw - 24px))}
+@media(max-width:600px){#locations .server-row .server-select{display:none}#locations .server-row .server-favorite{min-width:44px;min-height:44px}.location-filters button{flex:1;min-width:72px}}
+
+.settings-filtered-out{display:none!important}.settings-search-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}.settings-search-bar input{max-width:440px;min-width:0}.split-transfer-actions{margin-top:12px;flex-wrap:wrap}#app-list-dialog{width:min(520px,calc(100vw - 24px));max-width:calc(100vw - 24px)}#app-list-data{font-family:monospace;max-height:40vh;resize:vertical}#app-list-dialog .button-row{flex-wrap:wrap}#app-list-mode{width:100%}
+
+.usage-history{margin-top:16px}.history-ranges{display:flex;gap:6px;flex-wrap:wrap}.history-ranges button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}#history-chart{height:110px;display:flex;align-items:flex-end;gap:4px;padding-top:8px}.history-column{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;text-align:center}.history-bar{display:flex;flex-direction:column;overflow:hidden;border-radius:4px 4px 0 0}.history-down{background:var(--accent)}.history-up{background:var(--green)}.history-column small{font-size:9px;color:var(--muted);height:12px}.account-list-toolbar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}.account-list-toolbar label{margin:0}.account-quota-note{display:block;color:var(--muted);font-size:10px;margin-top:3px}.usage-history .activity-heading{flex-wrap:wrap;gap:8px}@media(max-width:600px){.history-column small{font-size:8px}#history-chart{gap:2px}.history-ranges button{padding:8px}}
+
+.speed-history-details{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.speed-history-details summary{cursor:pointer;font-size:12px;font-weight:600}#speed-history-chart{display:flex;align-items:flex-end;gap:2px;height:76px}.speed-sample{display:flex;flex:1;align-items:flex-end;gap:1px;height:100%;min-width:0}.speed-sample i{width:50%;display:block;background:var(--accent);border-radius:2px 2px 0 0}.speed-sample i+ i{background:var(--green)}
+
+#backup-dialog{width:min(460px,calc(100vw - 24px));max-width:calc(100vw - 24px)}#backup-dialog input[type=password]{width:100%;margin-bottom:10px}#backup-dialog #backup-accounts-label{display:flex;align-items:center;gap:8px}#backup-dialog #backup-accounts-label[hidden]{display:none}#backup-dialog #backup-accounts{width:18px;height:18px}#settings-backup[hidden],#backup-settings-jump[hidden]{display:none!important}
+
+.update-dialog .button-row{flex-wrap:wrap}#verify-update-file[hidden]{display:none!important}#update-integrity{overflow-wrap:anywhere;margin-top:12px;font-size:12px}
+
+#mode-label{cursor:pointer;font:inherit;font-size:10px}#mode-label:disabled{cursor:default}#connection-mode-dialog{width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto}.connection-mode-options{display:grid;gap:8px;margin:12px 0}.connection-mode-options button{text-align:start;display:grid;gap:4px;padding:12px}.connection-mode-options button small{font-weight:normal;line-height:1.4}.connection-mode-options button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+
+#advanced-routing{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}#advanced-routing summary{cursor:pointer;font-weight:600}#advanced-routing[open] summary{margin-bottom:12px}#destination-exceptions textarea{font-family:monospace;font-size:12px}
+
+#desktop-http-proxy[hidden]{display:none!important}
+
+#desktop-upstream-test[hidden]{display:none!important}#desktop-upstream-test{margin-top:12px}#upstream-test-result{margin:8px 0 0}
+
+
+#quick-settings-dialog{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+#quick-settings-dialog label{margin:14px 0 7px}
+#quick-settings-dialog .button-row{margin-top:18px;flex-wrap:wrap}
+#quick-settings-dialog .button-row button{flex:1;min-width:110px}
+#quick-settings-dialog .select-control{width:100%;min-width:0}
+#quick-settings-dialog .select-option:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#quick-settings{min-width:36px;min-height:36px;align-items:center;justify-content:center}
+@media(prefers-reduced-motion:reduce){.orbital *, .select-trigger,.select-menu,.nav-item{animation:none!important;transition:none!important}}
+
+/* Locale layout: mirror navigation, not network identifiers or graphical data. */
+html[lang=fa] body{font-family:Tahoma,'Segoe UI',Arial,sans-serif}
+html[lang=ja] body{font-family:'Yu Gothic UI','Meiryo','Noto Sans CJK JP','Segoe UI',sans-serif}
+html[dir=rtl] .nav-item,html[dir=rtl] .settings-rail-item,html[dir=rtl] .server-row,html[dir=rtl] .recommended,html[dir=rtl] .server-selector,html[dir=rtl] .select-trigger,html[dir=rtl] .select-option{text-align:right}
+html[dir=rtl] .nav-count,html[dir=rtl] .recommended>span,html[dir=rtl] .info-strip .text-button{margin-left:0;margin-right:auto}
+html[dir=rtl] .page-heading,html[dir=rtl] .settings-card,html[dir=rtl] .form-card{text-align:start}
+html[dir=rtl] .log-time,html[dir=rtl] .latency,html[dir=rtl] .metric strong,html[dir=rtl] .metric em,html[dir=rtl] #exit-ipv4,html[dir=rtl] #exit-ipv6,html[dir=rtl] #protocol-name,html[dir=rtl] #signedin-email,html[dir=rtl] .saved-account-copy strong,html[dir=rtl] #remove-account-email,html[dir=rtl] .country-code,html[dir=rtl] #history-chart,html[dir=rtl] #speed-history-chart{direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] input:not([type=checkbox]):not([type=search]),html[dir=rtl] textarea{direction:ltr;text-align:left;unicode-bidi:isolate}
+html[dir=rtl] .header-actions{margin-left:0;margin-right:auto}
+html[dir=rtl] .mobile-app-brand,html[dir=rtl] .brand,html[dir=rtl] .version{direction:ltr}
+html[dir=rtl] .select-option[aria-selected=true]:after{float:left;margin-left:0;margin-right:12px}
+html[dir=rtl] .server-selector>button,html[dir=rtl] .saved-account-copy,html[dir=rtl] .setting-row>div{min-width:0}
+html[dir=rtl] .eyebrow,html[dir=rtl] .module-kicker,html[dir=rtl] .pill,html[dir=rtl] .nav-label,html[dir=rtl] .tiny-pill,html[dir=rtl] .metric small{letter-spacing:0}
+html[dir=rtl] #toast{right:auto;left:30px}
+#language-note{margin-top:8px;line-height:1.6}
+
+/* Shared popup and settings polish (all renderer platforms). */
+body dialog{border-radius:19px;padding:clamp(16px,3vw,26px);max-width:calc(100vw - 24px);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;text-align:start}
+body dialog h2{margin-block:0 12px;line-height:1.3}
+body dialog .button-row{flex-wrap:wrap;gap:10px}
+body #connection-mode-dialog .connection-mode-options>button{display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:start;gap:5px;width:100%;padding:14px 18px;min-width:0;white-space:normal}
+body #connection-mode-dialog .connection-mode-options>button>strong,body #connection-mode-dialog .connection-mode-options>button>small{display:block;width:100%;margin:0;padding:0;text-align:start;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+body #connection-mode-dialog .connection-mode-options>button>small{font-weight:400}
+body #connection-mode-dialog .connection-mode-options>button[aria-pressed=true]>small{color:inherit}
+#settings #settings-license,#settings #settings-security{grid-column:1/-1}
+#settings #about-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-block:16px 0}
+#settings #about-actions>button{margin:0}
+#settings #android-vpn-security>p,#settings #vpn-security-state{line-height:1.6;margin-block:12px}
+#settings #android-vpn-security #open-vpn-settings{display:flex;width:fit-content;max-width:100%;margin-block:12px}
+#settings #android-vpn-security>small{display:block;margin-block:12px;line-height:1.65;overflow-wrap:anywhere}
+#settings #vpn-routing-scope{margin-block:14px 0}
+.directional-arrow{display:inline-block;flex-shrink:0;transform-origin:center}
+html[dir=rtl] .directional-arrow{transform:scaleX(-1)!important;transition:none!important}
+html[dir=rtl] .chevron{margin-left:0;margin-inline-start:auto;transform:scaleX(-1)}
+#home-account,.automatic-action{display:inline-flex;align-items:center;gap:6px}
+#home-account .directional-arrow,.automatic-action .directional-arrow{direction:ltr;unicode-bidi:isolate}
+.update-version{direction:ltr;unicode-bidi:isolate}
+
+/* Keep independent cards apart; joined metrics and nested destination panels remain intentional. */
+#settings .settings-sections{gap:17px}
+#settings .settings-sections>.settings-card{min-width:0;margin:0}
+#settings .settings-sections>.settings-card[hidden]{display:none!important}
+#settings .settings-card>.button-row{flex-wrap:wrap;gap:10px}
+#settings #settings-search-results:not([hidden]){margin-block:10px 16px}
+#account .form-card+.form-card{margin-block-start:16px}
+@media(max-width:600px){#settings .settings-sections{gap:14px}}
+
+/* Independent cards keep a visible gutter on every page, even in compact layouts. */
+#locations .server-list{gap:12px}
+#locations .recommended{margin-block-end:16px}
+#account .accounts-list{gap:14px}
+#account #accounts-panel:not([hidden])~.account-layout:not([hidden]){margin-block-start:18px}
+#account .account-routing{margin-block:18px 24px}
+#account .account-list-toolbar{margin-block-end:14px}
+
+/* Registration help is part of the sign-in form, never the verification step. */
+.account-registration{display:grid;gap:10px;border-top:1px solid var(--line);padding-block-start:16px;margin-block-start:4px;text-align:start}
+.account-registration p,.account-registration small{margin:0;line-height:1.6;color:var(--muted)}
+.account-registration button{width:100%;margin:0;white-space:normal}

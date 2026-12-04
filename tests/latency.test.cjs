@@ -36,3 +36,17 @@ test('a second probe failure preserves a completed valid HTTPS sample',async()=>
  const result=await measure({}, {}, {},100,()=>({async request(){if(++attempts===2)throw Error('Transient network failure');},stop(){closed=true;}}));
  assert(result.ms!==null);assert.equal(attempts,2);assert(closed);
 });
+
+test('cancelled latency check closes a stalled probe and does not report a timeout',async()=>{
+ const controller=new AbortController();let closed=0,entered;
+ const started=new Promise(resolve=>entered=resolve);
+ const pending=measure({}, {}, {},5000,()=>({session(){entered();return new Promise(()=>{});},stop(){closed++;}}),{signal:controller.signal});
+ await started;controller.abort();
+ const result=await pending;assert.equal(result.reason,'cancelled');assert.equal(closed,1);
+});
+test('cancelling a batch prevents new probes and suppresses late results',async()=>{
+ const controller=new AbortController();let started=0,resolve,reported=0;
+ const blocker=new Promise(r=>resolve=r);
+ const pending=measureAll(Array.from({length:10},(_,id)=>({id})),()=>reported++,3,async()=>{started++;await blocker;return {ms:1};},controller.signal);
+ assert.equal(started,3);controller.abort();resolve();await pending;assert.equal(started,3);assert.equal(reported,0);
+});

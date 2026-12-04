@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2.1.0",
+  "windows": {
+    "x64": null,
+    "ia32": null,
+    "arm64": null
+  },
+  "linux": {
+    "x64": null,
+    "arm64": null
+  },
+  "darwin": {
+    "x64": null,
+    "arm64": null
+  },
+  "note": "Independent platform packet, boot, elevated service, ACL and rollback acceptance must be completed before any native guard activation. A candidate executable or fixture test is not a qualification."
+}

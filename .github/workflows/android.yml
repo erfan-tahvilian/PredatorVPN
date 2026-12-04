@@ -4,10 +4,10 @@ name: Android build
 on:
   push:
     branches: [main]
-    paths: ['package*.json', 'release-notes.json', 'android/**', 'src/ui/**', 'assets/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'scripts/*android*', '.github/workflows/android.yml']
+    paths: ['vendor/warp/**', 'package*.json', 'release-notes.json', 'android/**', 'src/ui/**', 'assets/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'scripts/*android*', 'scripts/stage-warp-engine.py', 'scripts/fetch-warp-candidate.py', 'src/lib/warp-qualification.cjs', '.github/workflows/android.yml']
   pull_request:
     branches: [main]
-    paths: ['package*.json', 'release-notes.json', 'android/**', 'src/ui/**', 'assets/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'scripts/*android*', '.github/workflows/android.yml']
+    paths: ['vendor/warp/**', 'package*.json', 'release-notes.json', 'android/**', 'src/ui/**', 'assets/**', 'licenses/**', 'LICENSE', 'COPYRIGHT', 'scripts/*android*', 'scripts/stage-warp-engine.py', 'scripts/fetch-warp-candidate.py', 'src/lib/warp-qualification.cjs', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,8 @@ jobs:
         run: node scripts/check-version.cjs
       - name: Verify lossless APK compression
         run: python -m unittest discover -s tests -p apk_compression_test.py
+      - name: Verify compiled WARP source pins
+        run: python scripts/generate-android-warp-pins.py --check
       - name: Verify Android core
         working-directory: android/core
         run: |
@@ -43,8 +45,17 @@ jobs:
   android:
     runs-on: ubuntu-latest
     needs: core
+    env:
+      PREDATOR_REQUIRE_BUNDLED_WARP: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Require qualified WARP for every release architecture
+        run: node -e "require('./src/lib/warp-qualification.cjs').assertReleaseQualification(require('./licenses/aether-engine.lock.json'))"
+      - name: Stage all four qualified Android WARP helpers
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+            python scripts/fetch-warp-candidate.py "android-$abi" --qualified
+          done
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26.9'

@@ -16,6 +16,9 @@ on:
         description: Successful Linux build run with matching desktop source
         required: true
         type: string
+concurrency:
+  group: predatorvpn-release-mutation
+  cancel-in-progress: false
 permissions:
   contents: write
   actions: read
@@ -40,22 +43,24 @@ jobs:
           test -n "$FOX_VERSION"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FOX_RUN_ID" > /tmp/fox-run.json
           test "$(jq -r '.conclusion' /tmp/fox-run.json)" = 'success'
+          test "$(jq -r '.path' /tmp/fox-run.json)" = '.github/workflows/windows.yml'
           fox_windows_sha="$(jq -r '.head_sha' /tmp/fox-run.json)"
           git cat-file -e "$fox_windows_sha^{commit}"
-          git diff --exit-code "$fox_windows_sha" HEAD -- src assets licenses LICENSE COPYRIGHT release-notes.json package.json package-lock.json scripts ':(exclude)scripts/*android*' .github/workflows/windows.yml .github/workflows/macos.yml
+          git diff --exit-code "$fox_windows_sha" HEAD -- vendor/warp src assets licenses LICENSE COPYRIGHT release-notes.json package.json package-lock.json desktop/h3 tools/fxa-auth packaging scripts ':(exclude)scripts/*android*' .github/workflows/windows.yml .github/workflows/macos.yml
           [[ "$FOX_MAC_RUN_ID" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FOX_MAC_RUN_ID" > /tmp/fox-mac-run.json
           test "$(jq -r '.conclusion' /tmp/fox-mac-run.json)" = 'success'
+          test "$(jq -r '.path' /tmp/fox-mac-run.json)" = '.github/workflows/macos.yml'
           fox_mac_sha="$(jq -r '.head_sha' /tmp/fox-mac-run.json)"
           git cat-file -e "$fox_mac_sha^{commit}"
-          git diff --exit-code "$fox_mac_sha" HEAD -- src assets licenses LICENSE COPYRIGHT release-notes.json package.json package-lock.json scripts ':(exclude)scripts/*android*' .github/workflows/windows.yml .github/workflows/macos.yml
+          git diff --exit-code "$fox_mac_sha" HEAD -- vendor/warp src assets licenses LICENSE COPYRIGHT release-notes.json package.json package-lock.json desktop/h3 tools/fxa-auth packaging scripts ':(exclude)scripts/*android*' .github/workflows/windows.yml .github/workflows/macos.yml
           [[ "$FOX_LINUX_RUN_ID" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FOX_LINUX_RUN_ID" > /tmp/fox-linux-run.json
           test "$(jq -r '.conclusion' /tmp/fox-linux-run.json)" = 'success'
           test "$(jq -r '.path' /tmp/fox-linux-run.json)" = '.github/workflows/linux.yml'
           fox_linux_sha="$(jq -r '.head_sha' /tmp/fox-linux-run.json)"
           git cat-file -e "$fox_linux_sha^{commit}"
-          git diff --exit-code "$fox_linux_sha" HEAD -- src assets licenses LICENSE COPYRIGHT release-notes.json package.json package-lock.json scripts ':(exclude)scripts/*android*' .github/workflows/linux.yml
+          git diff --exit-code "$fox_linux_sha" HEAD -- vendor/warp src assets licenses LICENSE COPYRIGHT release-notes.json package.json package-lock.json desktop/h3 tools/fxa-auth packaging scripts ':(exclude)scripts/*android*' .github/workflows/linux.yml
       - uses: actions/download-artifact@v4
         with:
           pattern: PredatorVPN-Windows-*
@@ -77,10 +82,6 @@ jobs:
           path: verified-build
           run-id: ${{ inputs.linux_run_id }}
           github-token: ${{ github.token }}
-      - name: Prepare versioned draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/release-tools.cjs ensure-draft
       - name: Verify native GitHub source matches the complete exported commit
         run: python .github/scripts/verify-source.py
       - name: Inspect historical maintenance source before its duplicate is retired
@@ -125,6 +126,12 @@ jobs:
           done
           curl --fail --location --retry 3 'https://codeload.github.com/SagerNet/sing-box/tar.gz/refs/tags/v1.12.0' -o release-assets/sing-box-1.12.0-source.tar.gz
           echo '1093254161d2dac2175a589eb0b43415b89b3e0c10bb2a09ac230f320d974c82  release-assets/sing-box-1.12.0-source.tar.gz' | sha256sum --check
+      - name: Fetch and verify exact corresponding WARP source archive
+        run: python scripts/fetch-warp-candidate.py --source release-assets
+      - name: Prepare versioned draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/release-tools.cjs ensure-draft
       - name: Stage verified desktop assets
         env:
           GH_TOKEN: ${{ github.token }}

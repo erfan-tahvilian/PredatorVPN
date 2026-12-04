@@ -1,0 +1,21 @@
+
+/* Vazirmatn 33.003, SIL OFL 1.1. The non-Latin variable face keeps the app small. */
+@font-face{font-family:Vazirmatn;src:url("../../assets/fonts/Vazirmatn-NL-variable.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}
+html[lang=fa] body{font-family:Vazirmatn,Inter,'Segoe UI',sans-serif}
+html[lang=fa] button,html[lang=fa] input,html[lang=fa] select,html[lang=fa] textarea{font-family:inherit}
+html[lang=fa] input[type=email],html[lang=fa] input[type=password],html[lang=fa] input[type=url],html[lang=fa] #customDns,html[lang=fa] .latency,html[lang=fa] #exit-ipv4,html[lang=fa] #exit-ipv6{font-family:Inter,'Segoe UI',sans-serif}
+#locations .server-row .server-choice{display:flex;align-items:center;text-align:start;gap:12px}
+#locations .server-row .server-location-copy{flex:1 1 0;min-width:0;text-align:start;line-height:1.55}
+#locations .server-row .server-location-copy strong,#locations .server-row .server-location-copy small{text-align:start}
+#locations .server-row .latency{margin-left:0;margin-inline-start:auto}
+html[dir=rtl] #locations .server-choice{direction:rtl}
+html[dir=rtl] #locations .server-location-copy{direction:rtl;text-align:right}
+html[dir=rtl] .selected-location-copy,html[dir=rtl] .selected-location-choice{text-align:start}
+
+/* Keep technical text isolated from the mirrored Persian layout. */
+.diagnostic-message{unicode-bidi:isolate;text-align:start;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+#home .recent-row .diagnostic-message,#logs .log-row .diagnostic-message{text-align:start;unicode-bidi:isolate}
+#home .recent-row time,#logs .log-time{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+html[dir=rtl] #home-info[dir=auto],html[dir=rtl] #toast[dir=auto],html[dir=rtl] #log-search[dir=auto],html[dir=rtl] #upstream-test-result[dir=auto]{unicode-bidi:isolate;text-align:start}
+html[dir=rtl] #account-name,html[dir=rtl] #signedin-email,html[dir=rtl] #protocol-name{unicode-bidi:isolate}
+html[dir=rtl] #log-search:placeholder-shown{direction:rtl;text-align:right}

@@ -142,3 +142,14 @@ test('a stale refresh from the old session never replaces the token or timer of 
  assert.equal(clock.timers.length,1);
  renewer.stop();
 });
+
+// Signalling a child is not proof of process exit.
+test('Windows cancel retains engine ownership until an actual exit event',async()=>{
+ const child=fakeProcess();child.pid=1234;child.kill=()=>false;
+ const engine=new WindowsEngine({executable:'sing-box.exe',configPath:'fixture.json',cwd:'.',spawnFn:()=>child,log:()=>{},onUnexpectedStop:()=>assert.fail('intentional cancellation')});
+ const starting=engine.start(),rejected=assert.rejects(starting,/Connection cancelled/);
+ const stopping=engine.stop();assert.strictEqual(engine.stop(),stopping);
+ await rejected;assert.strictEqual(engine.child,child);
+ await assert.rejects(engine.start(),/shutdown is not confirmed/);
+ child.emit('exit',0);await stopping;assert.equal(engine.child,null);
+});

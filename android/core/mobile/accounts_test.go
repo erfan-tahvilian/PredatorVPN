@@ -116,3 +116,96 @@ func TestStaleAccountRejectionDoesNotAffectReplacement(t *testing.T) {
 		t.Fatal("stale rejection interrupted replacement account")
 	}
 }
+
+func TestAccountRecoveryRetainsSameAccountAndRoutes(t *testing.T) {
+	for _, failure := range []bool{false, true} {
+		b := NewBackend(&testHost{}, "{}")
+		b.addAccount(fixtureAuth("one@example.test", "one"))
+		id := b.activeAccountID
+		b.accountPreferences["autoSwitch"] = false
+		tunnel := newTunnel(b, defaults(), object{}, "old", context.Background())
+		defer tunnel.close()
+		b.tunnel = tunnel
+		b.connection = "connected"
+		calls := 0
+		b.client = &http.Client{Transport: exitRoundTripper(func(r *http.Request) (*http.Response, error) {
+			calls++
+			if failure {
+				return nil, errors.New("fixture offline")
+			}
+			return &http.Response{StatusCode: 200, Header: http.Header{"X-Quota-Remaining": []string{"10"}}, Body: io.NopCloser(strings.NewReader("{\"token\":\"new\"}"))}, nil
+		})}
+		b.rejectedAccount(tunnel, 403, nil, id)
+		b.rejectedAccount(tunnel, 403, nil, id)
+		if b.connection != "connected" || b.tunnel != tunnel || b.activeAccountID != id || calls != 1 {
+			t.Fatal("recovery interrupted active VPN", calls)
+		}
+		if !failure && tunnel.token != "new" {
+			t.Fatal("new token not applied")
+		}
+		if failure && tunnel.token != "old" {
+			t.Fatal("old token lost")
+		}
+	}
+}
+func TestAccountPolicyOrderingAndPersistence(t *testing.T) {
+	host := &testHost{}
+	b := NewBackend(host, "{}")
+	b.addAccount(fixtureAuth("one@example.test", "one"))
+	first := b.activeAccountID
+	b.addAccount(fixtureAuth("two@example.test", "two"))
+	b.addAccount(fixtureAuth("three@example.test", "three"))
+	third := str(b.accounts[2], "id")
+	b.recordQuota(third, object{"remaining": "20"})
+	next, err := updateAccountPreferences(b.accountPreferences, object{"backupOrder": "verified"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.accountPreferences = next
+	next, err = updateAccountPreferences(next, object{"quotaNotifications": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.accountPreferences = next
+	ids := orderedAccountIDs(b.accounts, first, "", next, millis())
+	if len(ids) != 3 || ids[0] != first || ids[1] != third {
+		t.Fatal(ids)
+	}
+	if err = b.save(); err != nil {
+		t.Fatal(err)
+	}
+	restored := NewBackend(&testHost{}, host.saved)
+	if str(restored.accountPreferences, "backupOrder") != "verified" || !yes(restored.accountPreferences, "quotaNotifications") {
+		t.Fatal("preferences lost")
+	}
+	if _, err = updateAccountPreferences(next, object{"quotaNotifications": "yes"}); err == nil {
+		t.Fatal("invalid setting accepted")
+	}
+}
+
+func TestStaleRefreshCannotReplaceReauthenticatedAccount(t *testing.T) {
+	b := NewBackend(&testHost{}, "{}")
+	b.addAccount(fixtureAuth("one@example.test", "old"))
+	id := b.activeAccountID
+	expected := copyObject(b.auth)
+	b.addAccount(fixtureAuth("one@example.test", "new"))
+	if err := b.commitProfileAuth(id, fixtureAuth("one@example.test", "stale"), expected); err == nil {
+		t.Fatal("stale refresh was accepted")
+	}
+	if err := b.commitProfileAuth(id, nil, expected); err == nil {
+		t.Fatal("stale rejection cleared current auth")
+	}
+	if str(b.auth, "access_token") != "new" {
+		t.Fatal("new session overwritten")
+	}
+}
+func TestMalformedQuotaNeverConfirmsExhaustion(t *testing.T) {
+	for _, v := range []any{false, nil, []any{}, object{}, -1, "-1", "", "0x0", "bad"} {
+		if quotaEmpty(object{"remaining": v}) {
+			t.Fatal("invalid quota", v)
+		}
+	}
+	if !quotaEmpty(object{"remaining": "0"}) || quotaEmpty(object{"remaining": 0, "unlimited": true}) {
+		t.Fatal("zero handling")
+	}
+}

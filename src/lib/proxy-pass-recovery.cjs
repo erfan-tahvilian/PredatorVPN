@@ -10,8 +10,8 @@ class ProxyPassRecovery {
   }
   async handle(error){
     if(![401,403,429].includes(Number(error?.status)))return false;
-    if(knownEmpty(error?.quota)){await this.onExhausted(error);return false;}
     if(!this.canApply())return false;
+    if(knownEmpty(error?.quota)){await this.onExhausted(error);return false;}
     if(this.pending)return this.pending;
     // Both auth-service failures and successful rotations get a short holdoff:
     // a noisy edge must not trigger dozens of fresh-pass calls in parallel.
@@ -19,6 +19,7 @@ class ProxyPassRecovery {
     const pending=(async()=>{
       try{
         const fresh=await this.getPass();
+        if(!this.canApply())return false;
         if(knownEmpty(quotaFromPass(fresh))){
           await this.onExhausted(Object.assign(Error('Account allowance exhausted.'),{status:429,quota:quotaFromPass(fresh)}));
           return false;
@@ -32,8 +33,8 @@ class ProxyPassRecovery {
         if(recovered)this.log('info','VPN session credentials restored after a temporary outage.');
         return true;
       }catch(e){
-        if(knownEmpty(e?.quota)){await this.onExhausted(e);return false;}
         if(!this.canApply())return false;
+        if(knownEmpty(e?.quota)){await this.onExhausted(e);return false;}
         this.failures++;
         const backoff=Math.min(60000,5000*2**Math.min(this.failures-1,4));
         this.retryAfter=this.now()+Math.round(backoff*(.85+.3*this.random()));

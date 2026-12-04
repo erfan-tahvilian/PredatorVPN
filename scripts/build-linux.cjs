@@ -7,6 +7,7 @@ const goArch={x64:'amd64',arm64:'arm64'}[t.arch];
 const helper=path.resolve('tools/fxa-auth',`fxa-auth-linux-${goArch}`);
 if(!fs.existsSync(helper))throw Error('Missing Firefox-TLS auth helper: '+helper);
 const base=require('../package.json').build;
+const {desktopWarpResources}=require('./bundled-warp-resources.cjs');
 const config={
   ...base,
   artifactName:`PredatorVPN-\${version}-Linux-${t.arch}.\${ext}`,
@@ -14,10 +15,11 @@ const config={
   // Static 20251108 runtime eliminates host libfuse2 for AppImage execution.
   toolsets:{...base.toolsets,appimage:'1.0.3'},
   extraResources:[
+    ...desktopWarpResources('linux',t.arch),
     {from:`engine/linux/${t.arch}`,to:'engine',filter:['sing-box','fox-h3','LICENSE*','*.txt']},
     {from:helper,to:'fxa-auth'},
   ],
-  linux:{maintainer:'Erfan Tahvilian <erfan-tahvilian@users.noreply.github.com>',target:['AppImage','deb','rpm'],category:'Network',executableName:'predator-vpn',icon:'assets/logo-light.png',desktop:{entry:{Name:'Predator VPN',Comment:'Independent cross-platform VPN client',Categories:'Network;Security;'}}},
+  linux:{maintainer:'Erfan Tahvilian <erfan-tahvilian@users.noreply.github.com>',target:['AppImage','deb','rpm'],category:'Network',executableName:'predator-vpn',icon:'packaging/linux/icons',syncDesktopName:true,desktop:{entry:{Name:'Predator VPN',StartupWMClass:'predator-vpn',Comment:'Independent cross-platform VPN client',Categories:'Network;Security;'}}},
   afterPack:'scripts/capture-linux-payload.cjs',
   // AppImageHub's compatibility runtime cannot mount xz-compressed SquashFS.
   // Standard AppImage architecture names differ from deb/rpm asset names.

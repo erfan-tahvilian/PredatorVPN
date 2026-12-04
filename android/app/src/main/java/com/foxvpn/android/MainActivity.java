@@ -22,15 +22,18 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
-    private static final int VPN_PERMISSION = 1, NOTIFICATION_PERMISSION = 2, EXPORT = 3;
+    private static final int VPN_PERMISSION = 1, NOTIFICATION_PERMISSION = 2, EXPORT = 3, VERIFY_UPDATE = 43;
     private static final String ORIGIN = "https://appassets.androidplatform.net";
-    private static final Set<String> ACTIONS = Set.of("releaseNotes","ackReleaseNotes","checkUpdates","downloadUpdate","state","login","verify","logout","servers","ping","account","settings","theme","accentColor","select","connect","cancel","disconnect","exit","clearLogs","exportLogs","openLink","chooseApps","locationSort","selectAccount","removeAccount","accountPreferences","cancelAccountLogin","testSubscriptions");
+    private static final Set<String> ACTIONS = Set.of("releaseNotes","ackReleaseNotes","checkUpdates","downloadUpdate","verifyUpdate","state","login","verify","logout","servers","ping","cancelPing","account","settings","theme","accentColor","select","connect","cancel","disconnect","exit","clearLogs","exportLogs","exportBackup","restoreBackup","openVpnSettings","openLink","chooseApps","locationSort","locationPreferences","appPreference","quickTransport","connectionMode","testUpstream","setLanProxyPassword","splitApps","selectAccount","removeAccount","accountPreferences","cancelAccountLogin","testSubscriptions");
     private static final Set<String> LOCATION_SORTS = Set.of("ping-asc","ping-desc","name-asc","name-desc");
     WebView web;
     private boolean loaded, pendingConnect;
     private final java.util.ArrayDeque<String> pendingResponses=new java.util.ArrayDeque<>();
     private android.window.OnBackInvokedCallback backCallback;
-    private String exportText;
+    private String exportText, exportId;
+    private String updateVerifyId;
+    private JSONObject updateVerifyMetadata;
+    private final BackupDocuments backupDocuments=new BackupDocuments(this);
     private FoxApp app() { return (FoxApp) getApplication(); }
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -86,13 +89,15 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (!url.equals(ORIGIN+"/assets/src/ui/index.html")) return;
                 loaded = true; receive(app().backend.snapshot());
+                android.app.UiModeManager uiMode=getSystemService(android.app.UiModeManager.class);
+                if(getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)||uiMode!=null&&uiMode.getCurrentModeType()==android.content.res.Configuration.UI_MODE_TYPE_TELEVISION){web.setFocusableInTouchMode(true);web.requestFocus();web.evaluateJavascript("window.predatorDpad?.enable()",null);}
                 while(!pendingResponses.isEmpty())web.evaluateJavascript(pendingResponses.removeFirst(),null);
                 if (pendingConnect) { pendingConnect = false; if (app().state.optBoolean("signedIn")) beginConnect(); else web.evaluateJavascript("navigate('account')",null); }
             }
         });
         web.addJavascriptInterface(new Bridge(), "FoxAndroid");
         app().activity = new java.lang.ref.WeakReference<>(this);
-        pendingConnect = getIntent().getBooleanExtra("connect",false);
+        pendingConnect = getIntent().getBooleanExtra("connect",false);getIntent().removeExtra("connect");
         if(Build.VERSION.SDK_INT>=33){backCallback=this::handleBack;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,backCallback);}
         web.loadUrl(ORIGIN+"/assets/src/ui/index.html");
     }
@@ -104,13 +109,14 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);setIntent(intent);
         if (intent.getBooleanExtra("connect",false)) {
+            intent.removeExtra("connect");
             if (loaded) { if (app().state.optBoolean("signedIn")) beginConnect(); else web.evaluateJavascript("navigate('account')",null); }
             else pendingConnect = true;
         }
     }
     @Override protected void onResume() { super.onResume();app().activity=new java.lang.ref.WeakReference<>(this);if(app().backend!=null)app().backend.setDark(app().isDark());app().main.post(tick); }
     @Override protected void onPause() { app().main.removeCallbacks(tick);super.onPause(); }
-    @Override protected void onDestroy() { if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback); app().main.removeCallbacks(tick);if(app().activity.get()==this)app().activity.clear();loaded=false;pendingResponses.clear();if(web!=null){web.removeJavascriptInterface("FoxAndroid");web.destroy();web=null;}super.onDestroy(); }
+    @Override protected void onDestroy() { exportText=null;exportId=null;backupDocuments.destroy(); if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback); app().main.removeCallbacks(tick);if(app().activity.get()==this)app().activity.clear();loaded=false;pendingResponses.clear();if(web!=null){web.removeJavascriptInterface("FoxAndroid");web.destroy();web=null;}super.onDestroy(); }
     void receive(String state) {
         if(!loaded||web==null)return;
         try{
@@ -127,10 +133,11 @@ public final class MainActivity extends Activity {
                 decor.setSystemUiVisibility(light?decor.getSystemUiVisibility()|flags:decor.getSystemUiVisibility()&~flags);
             }
         }catch(Exception ignored){}
+        try{state=new JSONObject(state).put("vpnSecurity",app().securityState()).toString();}catch(Exception ignored){}
         web.evaluateJavascript("window.fox.receive("+state+")",null);
     }
-    private void respond(String id,String value) { app().main.post(() -> {if(web==null)return;String script="window.fox.resolve("+JSONObject.quote(id)+","+value+")";if(loaded)web.evaluateJavascript(script,null);else pendingResponses.addLast(script);}); }
-    private String envelope(boolean ok,String error) {try {JSONObject result=new JSONObject().put("ok",ok).put("data",JSONObject.NULL);if(error!=null)result.put("error",error);return result.toString();}catch(Exception e){return "{\"ok\":false,\"error\":\"Request failed\"}";}}
+    void respond(String id,String value) { app().main.post(() -> {if(web==null)return;String script="window.fox.resolve("+JSONObject.quote(id)+","+value+")";if(loaded)web.evaluateJavascript(script,null);else pendingResponses.addLast(script);}); }
+    String envelope(boolean ok,String error) {try {JSONObject result=new JSONObject().put("ok",ok).put("data",JSONObject.NULL);if(error!=null)result.put("error",error);return result.toString();}catch(Exception e){return "{\"ok\":false,\"error\":\"Request failed\"}";}}
     String installedArchitecture() throws Exception {
         Set<String> found=new java.util.HashSet<>();
         try(java.util.zip.ZipFile apk=new java.util.zip.ZipFile(getApplicationInfo().sourceDir)){
@@ -150,17 +157,19 @@ public final class MainActivity extends Activity {
         if(new JSONObject(result).optBoolean("ok"))preferences.edit().putString("key",key).putString("result",result).putLong("checked",System.currentTimeMillis()).apply();
         return result;
     }
+    String backupLocationSort(){JSONObject settings=app().state.optJSONObject("settings");String saved=settings==null?"":settings.optString("locationSort");if(LOCATION_SORTS.contains(saved))return saved;saved=getSharedPreferences("interface",MODE_PRIVATE).getString("locationSort","ping-asc");return LOCATION_SORTS.contains(saved)?saved:"ping-asc";}
     final class Bridge {
         @JavascriptInterface public String getLocationSort() {
-            String saved=getSharedPreferences("interface",MODE_PRIVATE).getString("locationSort","ping-asc");
-            return LOCATION_SORTS.contains(saved)?saved:"ping-asc";
+            return backupLocationSort();
         }
         @JavascriptInterface public void request(String id,String channel,String arguments) {
             if (id==null||id.length()>64||arguments==null||arguments.length()>131072||!ACTIONS.contains(channel))return;
-            (channel.equals("ping")?app().probes:(channel.equals("servers")||channel.equals("account")||channel.equals("checkUpdates")||channel.equals("downloadUpdate")||channel.equals("testSubscriptions"))?app().catalog:app().actions).execute(() -> {
+            ((channel.equals("ping")||channel.equals("exit"))?app().probes:(channel.equals("servers")||channel.equals("account")||channel.equals("checkUpdates")||channel.equals("downloadUpdate")||channel.equals("testSubscriptions"))?app().catalog:app().actions).execute(() -> {
                 try {
                     JSONArray args=new JSONArray(arguments);
+                    if(app().managedVpn()&&Set.of("connectionMode","quickTransport","splitApps","selectAccount","removeAccount").contains(channel))throw new IllegalStateException("Disable Always-on VPN in Android VPN settings before changing this setting.");
                     switch(channel){
+                        case "state":respond(id,new JSONObject().put("ok",true).put("data",new JSONObject(app().backend.snapshot()).put("vpnSecurity",app().securityState())).toString());break;
                         case "releaseNotes":
                             String notesText;
                             try(java.io.InputStream input=getAssets().open("release-notes.json")){java.io.ByteArrayOutputStream content=new java.io.ByteArrayOutputStream();byte[] block=new byte[4096];int count;while((count=input.read(block))!=-1){if(content.size()+count>65536)throw new java.io.IOException("Release highlights are too large.");content.write(block,0,count);}notesText=content.toString("UTF-8");}
@@ -173,6 +182,10 @@ public final class MainActivity extends Activity {
                             if(!getSharedPreferences("interface",MODE_PRIVATE).edit().putString("releaseNotesSeen",BuildConfig.VERSION_NAME).commit())throw new java.io.IOException("Could not save release highlights.");
                             respond(id,envelope(true,null));break;
                         case "checkUpdates":respond(id,checkUpdates(args.optBoolean(0,false)));break;
+                        case "verifyUpdate":
+                            JSONObject release=new JSONObject(checkUpdates(true));if(!release.optBoolean("ok"))throw new IllegalStateException("Could not verify release metadata.");
+                            JSONObject metadata=release.getJSONObject("data");if(!metadata.optBoolean("available"))throw new IllegalStateException("No newer matching release available.");
+                            app().main.post(()->{if(updateVerifyId!=null){respond(id,envelope(false,"A verification is already in progress."));return;}updateVerifyId=id;updateVerifyMetadata=metadata;try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),VERIFY_UPDATE);}catch(Exception e){updateVerifyId=null;updateVerifyMetadata=null;respond(id,envelope(false,"Could not open document picker."));}});break;
                         case "downloadUpdate":
                             JSONObject update=new JSONObject(app().backend.call("updateURL",new JSONArray().put(installedArchitecture()).toString()));
                             if(!update.optBoolean("ok"))throw new IllegalStateException(update.optString("error","No newer update is available."));
@@ -180,24 +193,28 @@ public final class MainActivity extends Activity {
                             if(!"https".equals(download.getScheme())||!"github.com".equals(download.getHost())||!download.getPath().startsWith("/erfan-tahvilian/PredatorVPN/releases/download/v")||!download.getPath().endsWith(".apk"))throw new IllegalStateException("Invalid update link.");
                             app().main.post(()->startActivity(new Intent(Intent.ACTION_VIEW,download)));respond(id,envelope(true,null));break;
                         case "settings":
+                            if(app().managedVpn()&&!FoxVpnService.compatible(args.getJSONObject(0)))throw new IllegalArgumentException("Always-on VPN requires system VPN mode, local proxy, tunneled DNS and no LAN or split-routing exceptions.");
                             String mode=args.getJSONObject(0).optString("splitMode","exclude");
                             if(!mode.equals("exclude")&&!mode.equals("include"))throw new IllegalArgumentException("Invalid VPN routing mode");
                             respond(id,app().backend.call(channel,arguments));break;
                         case "locationSort":
                             String sort=args.getString(0);
                             if(!LOCATION_SORTS.contains(sort))throw new IllegalArgumentException("Invalid location sorting");
-                            if(!getSharedPreferences("interface",MODE_PRIVATE).edit().putString("locationSort",sort).commit())throw new java.io.IOException("Could not save location sorting.");
-                            respond(id,envelope(true,null));break;
+                            respond(id,app().backend.call("locationSort",arguments));break;
                         case "connect": app().main.post(MainActivity.this::beginConnect);respond(id,envelope(true,null));break;
-                        case "cancel":case "disconnect":app().stopVpn();respond(id,envelope(true,null));break;
-                        case "logout":app().stopVpn();respond(id,app().backend.call(channel,arguments));break;
+                        case "openVpnSettings":app().main.post(()->{try{startActivity(new Intent(android.provider.Settings.ACTION_VPN_SETTINGS));}catch(Exception e){Toast.makeText(MainActivity.this,FoxApp.message(MainActivity.this,"Open Android Settings > VPN"),Toast.LENGTH_LONG).show();}});respond(id,envelope(true,null));break;
+                        case "cancel":case "disconnect":if(!app().stopVpn())throw new IllegalStateException("Disable Always-on VPN in Android VPN settings first.");respond(id,envelope(true,null));break;
+                        case "logout":if(!app().stopVpn())throw new IllegalStateException("Disable Always-on VPN in Android VPN settings first.");respond(id,app().backend.call(channel,arguments));break;
                         case "openLink":
-                            String target=switch(args.optString(0)){case "source" -> "https://github.com/erfan-tahvilian/PredatorVPN";case "license" -> "https://github.com/erfan-tahvilian/PredatorVPN/blob/main/LICENSE";default -> throw new IllegalArgumentException("Unsupported link");};
-                            app().main.post(() -> startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(target))));respond(id,envelope(true,null));break;
+                            String target=switch(args.optString(0)){case "source" -> "https://github.com/erfan-tahvilian/PredatorVPN";case "firefox-account" -> "https://accounts.firefox.com";case "license" -> "https://github.com/erfan-tahvilian/PredatorVPN/blob/main/LICENSE";default -> throw new IllegalArgumentException("Unsupported link");};
+                            app().main.post(() -> {try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(target)));respond(id,envelope(true,null));}catch(Exception e){respond(id,envelope(false,"Could not open browser."));}});break;
+                        case "exportBackup":case "restoreBackup":
+                            String password=args.getString(0);boolean exporting=channel.equals("exportBackup"),include=args.optBoolean(1,false);
+                            if(password.length()<12||password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>1024)throw new IllegalArgumentException("Invalid backup passphrase.");
+                            app().main.post(()->backupDocuments.begin(id,exporting,password,include));break;
                         case "exportLogs":
-                            exportText=app().backend.logExport();
-                            app().main.post(() -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"PredatorVPN-diagnostics.txt"),EXPORT));
-                            respond(id,envelope(true,null));break;
+                            String report=app().backend.logExport();
+                            app().main.post(()->{if(isDestroyed()||web==null)return;if(exportId!=null){respond(id,envelope(false,"A diagnostic export is already in progress."));return;}exportId=id;exportText=report;try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"PredatorVPN-diagnostics.txt"),EXPORT);}catch(Exception e){exportText=null;exportId=null;respond(id,envelope(false,"Could not open the document picker."));}});break;
                         case "chooseApps": app().main.post(MainActivity.this::chooseApps);respond(id,envelope(true,null));break;
                         default:respond(id,app().backend.call(channel,arguments));break;
                     }
@@ -207,10 +224,10 @@ public final class MainActivity extends Activity {
     }
     private void beginConnect() {
         if (!app().state.optBoolean("signedIn")) { if(web!=null)web.evaluateJavascript("navigate('account')",null);return; }
-        if (!"disconnected".equals(app().connection()))return;
+        if (!app().canStartVpn())return;
         JSONObject settings=app().state.optJSONObject("settings");
         if(settings!=null&&!settings.optBoolean("proxyOnly")&&settings.optBoolean("splitTunnelingEnabled",true)&&"include".equals(settings.optString("splitMode"))&&(settings.optJSONArray("excludedApps")==null||settings.optJSONArray("excludedApps").length()==0)){
-            new android.app.AlertDialog.Builder(dialogContext()).setTitle("No apps selected").setMessage("Choose at least one app in Settings > Split tunneling before connecting.").setPositiveButton("Open settings",(dialog,which)->{if(web!=null)web.evaluateJavascript("showSplitSettings()",null);}).setNegativeButton("Cancel",null).show();return;
+            new android.app.AlertDialog.Builder(dialogContext()).setTitle(FoxApp.message(this,"No apps selected")).setMessage(FoxApp.message(this,"Choose at least one app in Settings > Split tunneling before connecting.")).setPositiveButton(FoxApp.message(this,"Open settings"),(dialog,which)->{if(web!=null)web.evaluateJavascript("showSplitSettings()",null);}).setNegativeButton(FoxApp.message(this,"Cancel"),null).show();return;
         }
 
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED&&!getPreferences(MODE_PRIVATE).getBoolean("notificationAsked",false)){
@@ -219,16 +236,19 @@ public final class MainActivity extends Activity {
         prepareVpn();
     }
     private void prepareVpn(){
+        if(!app().canStartVpn())return;
         if(app().state.optJSONObject("settings").optBoolean("proxyOnly")){FoxVpnService.connect(this);return;}
         Intent permission=VpnService.prepare(this);if(permission!=null)startActivityForResult(permission,VPN_PERMISSION);else FoxVpnService.connect(this);
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){super.onRequestPermissionsResult(request,permissions,grants);if(request==NOTIFICATION_PERMISSION)prepareVpn();}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==VPN_PERMISSION){if(result==RESULT_OK)FoxVpnService.connect(this);else Toast.makeText(this,"VPN permission is required to connect.",Toast.LENGTH_SHORT).show();}
-        if(request==EXPORT&&result==RESULT_OK&&data!=null&&data.getData()!=null&&exportText!=null){String text=exportText;exportText=null;app().actions.execute(() -> {try(java.io.OutputStream stream=getContentResolver().openOutputStream(data.getData())){if(stream==null)throw new java.io.IOException();stream.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));}catch(Exception e){app().main.post(() -> Toast.makeText(this,"Could not export diagnostics.",Toast.LENGTH_SHORT).show());}});}
+        if(backupDocuments.result(request,result,data))return;
+        if(request==VERIFY_UPDATE){String id=updateVerifyId;JSONObject metadata=updateVerifyMetadata;updateVerifyId=null;updateVerifyMetadata=null;if(id==null||metadata==null)return;if(result!=RESULT_OK||data==null||data.getData()==null){try{respond(id,new JSONObject().put("ok",true).put("data",new JSONObject().put("cancelled",true)).toString());}catch(Exception ignored){}return;}Uri uri=data.getData();app().actions.execute(()->{try{respond(id,new JSONObject().put("ok",true).put("data",UpdateFileVerifier.verify(this,uri,metadata)).toString());}catch(Exception e){respond(id,envelope(false,e.getMessage()==null?"APK verification failed.":e.getMessage()));}});return;}
+        if(request==VPN_PERMISSION){if(result==RESULT_OK)FoxVpnService.connect(this);else Toast.makeText(this,FoxApp.message(this,"VPN permission is required to connect."),Toast.LENGTH_SHORT).show();}
+        if(request==EXPORT){String text=exportText,id=exportId;exportText=null;exportId=null;if(id==null)return;if(result!=RESULT_OK||data==null||data.getData()==null||text==null){respond(id,envelope(true,null));return;}Uri destination=data.getData();app().actions.execute(()->{try(java.io.OutputStream stream=getContentResolver().openOutputStream(destination,"wt")){if(stream==null)throw new java.io.IOException();stream.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));}catch(Exception e){respond(id,envelope(false,"Could not export diagnostics."));return;}respond(id,envelope(true,null));});}
     }
-    private android.view.ContextThemeWrapper dialogContext(){
+    android.view.ContextThemeWrapper dialogContext(){
         String theme=app().state.optJSONObject("settings").optString("theme","system");
         boolean light="light".equals(theme)||"system".equals(theme)&&!app().isDark();
         return new android.view.ContextThemeWrapper(this,light?R.style.FoxPickerLight:R.style.FoxPickerDark);

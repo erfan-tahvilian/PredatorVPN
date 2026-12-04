@@ -48,6 +48,8 @@ function createAccountTransport({createSession,systemFetch,fxaProxyMode='direct'
   let bootstrapProxyRules=null;
   let accountRecoveryProxyRules=null;
   async function accountFetch(url,options={}){
+    const cancellation=options.cancelSignal; cancellation?.throwIfAborted();
+    options={...options};delete options.cancelSignal;
     const target=new URL(url);
     if(target.protocol!=='https:'||!APPROVED.has(target.hostname))throw Error('Unapproved account-service endpoint');
     const method=(options.method||'GET').toUpperCase();
@@ -58,8 +60,8 @@ function createAccountTransport({createSession,systemFetch,fxaProxyMode='direct'
     const guardianRead=(method==='GET'||method==='HEAD')&&
       ['vpn.mozilla.org','firefox.settings.services.mozilla.com'].includes(target.hostname);
     if(guardianRead&&!useBootstrap&&typeof guardianDirectFetch==='function'){
-      try{return await guardianDirectFetch(url,{...options,signal:AbortSignal.timeout(10000)});}
-      catch(error){if(!isTransient(error))throw friendlyAccountNetworkError(error);}
+      try{return await guardianDirectFetch(url,{...options,signal:cancellation?AbortSignal.any([cancellation,AbortSignal.timeout(10000)]):AbortSignal.timeout(10000)});}
+      catch(error){cancellation?.throwIfAborted();if(!isTransient(error))throw friendlyAccountNetworkError(error);}
     }
     await ready;
     // The temporary proxy is for Guardian only. FxA token refresh remains direct.
@@ -73,14 +75,16 @@ function createAccountTransport({createSession,systemFetch,fxaProxyMode='direct'
       : {mode:target.hostname==='vpn.mozilla.org'||(
           fxaProxyMode==='system'&&['api.accounts.firefox.com','accounts.firefox.com','oauth.accounts.firefox.com'].includes(target.hostname)
         )?'system':'direct'});
+    cancellation?.throwIfAborted();
     try {return await isolated.fetch(url,options);}
     catch(error){
+      cancellation?.throwIfAborted();
       if(!useBootstrap&&isTransient(error)&&(method==='GET'||method==='HEAD')){
         try{
           const retryOptions=options.signal?.aborted&&options.signal.reason?.name==='TimeoutError'
-            ? {...options,signal:AbortSignal.timeout(12000)}:options;
+            ? {...options,signal:cancellation?AbortSignal.any([cancellation,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000)}:options;
           return await systemFetch(url,retryOptions);
-        }catch(fallback){throw friendlyAccountNetworkError(fallback);}
+        }catch(fallback){cancellation?.throwIfAborted();throw friendlyAccountNetworkError(fallback);}
       }
       throw friendlyAccountNetworkError(error);
     }

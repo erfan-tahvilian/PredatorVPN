@@ -1,7 +1,8 @@
 {
   "name": "predator-vpn",
   "productName": "Predator VPN",
-  "version": "2.0.7",
+  "desktopName": "predator-vpn.desktop",
+  "version": "2.1.0",
   "description": "Independent cross-platform VPN client with private DNS and split tunneling",
   "author": "Erfan Tahvilian",
   "license": "GPL-3.0-or-later",
@@ -53,7 +54,8 @@
           "wintun.dll",
           "LICENSE*",
           "*.txt",
-          "fox-h3.exe"
+          "fox-h3.exe",
+          "predator-supervisor.exe"
         ]
       }
     ],

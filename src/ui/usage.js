@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 function allowanceSummary(quota) {
   if(quota?.unlimited===true)return {kind:'unlimited'};
-  const number=value=>value==null||String(value).trim()===''?null:Number(value);
+  const number=value=>typeof value==='number'?value:typeof value==='string'&&/^\d+(?:\.\d+)?$/.test(value.trim())?Number(value):null;
   const limit=number(quota?.limit),remaining=number(quota?.remaining);
   if(!Number.isFinite(limit)||limit<=0||!Number.isFinite(remaining)||remaining<0)return {kind:'unknown'};
   const left=Math.min(limit,remaining),used=limit-left;

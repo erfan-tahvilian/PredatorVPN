@@ -7,11 +7,13 @@ const goArch={x64:'amd64',arm64:'arm64'}[t.arch];
 const helper=path.resolve('tools/fxa-auth',`fxa-auth-darwin-${goArch}`);
 if(!fs.existsSync(helper))throw Error('Missing Firefox-TLS auth helper: '+helper);
 const base=require('../package.json').build;
+const {desktopWarpResources}=require('./bundled-warp-resources.cjs');
 const config={
   ...base,
   electronDist:'node_modules/electron/dist',
   artifactName:`PredatorVPN-\${version}-macOS-${t.arch}.\${ext}`,
   extraResources:[
+    ...desktopWarpResources('darwin',t.arch),
     {from:`engine/darwin/${t.arch}`,to:'engine',filter:['sing-box','fox-h3','LICENSE*','*.txt']},
     {from:helper,to:'fxa-auth'},
   ],

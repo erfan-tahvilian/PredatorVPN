@@ -1,0 +1,35 @@
+{
+  "target": "windows-arm64",
+  "triple": "aarch64-pc-windows-gnullvm",
+  "entry": "aether.exe",
+  "format": "pe",
+  "machine": 43620,
+  "android_abi": null,
+  "cargo": [
+    "cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "--bin",
+    "aether",
+    "--jobs",
+    "2",
+    "--target",
+    "aarch64-pc-windows-gnullvm"
+  ],
+  "distributionApproved": false,
+  "network": "offline",
+  "toolchain": "verified LLVM-MinGW 20260616 UCRT / Rust gnullvm",
+  "sourceCommit": "f129cc45ae1a190ea3546d4a571a3db4a52babfe",
+  "sourceSha256": "34f50074515f4442a4feec227a2e9b120c13f831fff24f1e2c639b721dd533b7",
+  "archive": "local-warp-windows-arm64.zip",
+  "archiveBytes": 4397157,
+  "archiveSha256": "081b142dd7a45a1a61f0f58c8268695e6da55aa0047ebed719d520e6f0690929",
+  "files": {
+    "aether.exe": "5ec017b16fcbdaa99cb05d26dbe74169e7b0e01bf0de8bcb1c6498f4cbd479d8",
+    "LICENSES/aether-LICENSE.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+    "LICENSES/THIRD-PARTY-NOTICES.txt": "de6f66b467b1c26eb15d3eb0ae31af4b1934752b45a81abd9bcff1b6a92754b8",
+    "LICENSES/LLVM-MinGW-RUNTIME.txt": "7834067d4c6f0224e9e4007585ef2102f3ac1533324f18ed07abe85c3907b8f5"
+  }
+}

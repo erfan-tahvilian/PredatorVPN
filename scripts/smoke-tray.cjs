@@ -53,7 +53,7 @@ app.whenReady().then(async()=>{
     assert.equal(await js(`document.body.dataset.accent`),'gold');
     assert.equal(await js(`getComputedStyle(document.body).getPropertyValue('--accent').trim()`),'#f0ba43');
     assert.equal(await js(`typeof require`),'undefined');
-    state={...state,connection:'connected',light:true,location:'Germany, Frankfurt'};popup.update();
+    state={...state,connection:'connected',health:'verified',light:true,location:'Germany, Frankfurt'};popup.update();
     await new Promise(r=>setTimeout(r,100));
     assert.equal(await js(`document.getElementById('toggle-label').textContent`),'Disconnect');
     assert(await js(`document.body.classList.contains('light')`));
@@ -62,6 +62,21 @@ app.whenReady().then(async()=>{
     assert.equal(await js(`getComputedStyle(document.getElementById('status-dot')).backgroundColor`),'rgb(53, 189, 137)');
     assert.equal(await js(`document.getElementById('location').textContent`),'Germany, Frankfurt');
     fs.writeFileSync('test-results/tray-light.png',(await popup.window.webContents.capturePage()).toPNG());
+    state={...state,health:undefined};popup.update();await new Promise(r=>setTimeout(r,80));assert.equal(await js("document.body.classList.contains('connected')"),false);assert.equal(await js("document.getElementById('status').textContent"),'Checking connection');
+    const {nativeText}=require('../src/lib/native-i18n.cjs');
+    for(const language of ['fa','ja','en']){
+      state={...state,language,health:'degraded'};popup.update();await new Promise(r=>setTimeout(r,80));
+      assert.equal(await js("document.documentElement.dir"),language==='fa'?'rtl':'ltr');
+      assert.equal(await js("document.getElementById('status').textContent"),nativeText(language,'Connection interrupted'));
+      assert.equal(await js("document.getElementById('toggle-label').textContent"),nativeText(language,'Disconnect'));
+      assert.equal(await js("document.body.classList.contains('connected')"),false);
+      assert.equal(await js("document.getElementById('location').textContent"),'Germany, Frankfurt');
+      assert.equal(await js("document.documentElement.scrollWidth<=innerWidth+1"),true);
+      state={...state,health:'verified'};popup.update();await new Promise(r=>setTimeout(r,50));
+      assert.equal(await js("document.body.classList.contains('connected')"),true);
+    }
+    console.log('PASS three tray locales, RTL, preserved location, degraded status and verified recovery');
+
     await assert.rejects(js(`window.trayUI.call('arbitrary-command')`),/Unsupported tray action/);
     const other=new BrowserWindow({show:false,webPreferences:{preload:path.resolve('src/tray-preload.cjs'),sandbox:true,nodeIntegration:false,contextIsolation:true}});
     await other.loadURL('about:blank');

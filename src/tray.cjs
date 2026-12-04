@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Erfan Tahvilian
 const {BrowserWindow,ipcMain,screen}=require('electron');
 const path=require('node:path');
+const {nativeText}=require('./lib/native-i18n.cjs');
 const FADE_MS=190, BLUR_DEBOUNCE_MS=110;
 function bindTrayActions(tray,popup,open,onError,platform=process.platform){
   const menu=()=>Promise.resolve(popup.toggle()).catch(onError);
@@ -13,6 +14,34 @@ function bindTrayActions(tray,popup,open,onError,platform=process.platform){
     show();
   });
   tray.on('double-click',show);
+}
+// Linux status-notifier hosts use a native context menu; right-click is not portable.
+function linuxTrayTemplate(state,command,onError){
+  const run=action=>()=>Promise.resolve().then(()=>command(action)).catch(onError);
+  const labels={connected:'Disconnect',connecting:'Cancel connection',disconnecting:'Disconnecting...',disconnected:'Connect'};
+  const tr=(key,values)=>nativeText(state.language,key,values);
+  const status=state.cleanupPending?'Tunnel cleanup required':state.connection==='connected'&&state.health!=='verified'?({offline:'Network offline',degraded:'Connection interrupted'}[state.health]||'Checking connection'):state.connection.charAt(0).toUpperCase()+state.connection.slice(1);
+  return [
+    {label:'Predator VPN',enabled:false},
+    {label:status==='Connected'&&state.location?tr('Connected - {location}',{location:state.location}):tr(status),enabled:false},
+    {type:'separator'},
+    {label:tr('Open Predator VPN'),click:run('open')},
+    {label:tr(state.cleanupPending?'Retry tunnel cleanup':labels[state.connection]||'Connect'),enabled:state.connection==='connecting'||(!state.busy&&state.connection!=='disconnecting'&&(state.cleanupPending||state.signedIn||state.connection==='connected')),click:run('toggle')},
+    {type:'separator'},
+    {label:tr('Quit Predator VPN'),click:run('quit')}
+  ];
+}
+function bindLinuxTray(tray,state,command,onError,buildMenu){
+  let previous='';
+  const refresh=()=>{
+    const snapshot=state();
+    const signature=JSON.stringify([snapshot.connection,snapshot.location,snapshot.busy,snapshot.signedIn,snapshot.language,snapshot.health,snapshot.cleanupPending]);
+    if(signature===previous)return;
+    tray.setContextMenu(buildMenu(linuxTrayTemplate(snapshot,command,onError)));
+    previous=signature;
+  };
+  tray.on('click',()=>Promise.resolve().then(()=>command('open')).catch(onError));
+  refresh();return refresh;
 }
 class TrayPopup{
   constructor({state,command,bounds}){
@@ -144,4 +173,4 @@ class TrayPopup{
     this.window=null;this.phase='closed';
   }
 }
-module.exports={TrayPopup,bindTrayActions};
+module.exports={TrayPopup,bindTrayActions,bindLinuxTray,linuxTrayTemplate};

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-name: Publish complete release and retain latest downloads
+name: Publish complete release and preserve historical downloads
 on:
   workflow_dispatch:
     inputs:
@@ -11,11 +11,19 @@ on:
         description: Successful signed Android staging workflow
         required: true
         type: string
+concurrency:
+  group: predatorvpn-release-mutation
+  cancel-in-progress: false
 permissions:
   contents: write
   actions: read
 jobs:
+  regression:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/regression.yml
   finalize:
+    needs: regression
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -33,7 +41,7 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" > /tmp/stage.json
             test "$(jq -r .conclusion /tmp/stage.json)" = success
             test "$(jq -r .path /tmp/stage.json)" = "$expected"
-            git diff --exit-code "$(jq -r .head_sha /tmp/stage.json)" HEAD -- src android assets licenses package.json package-lock.json release-notes.json scripts .github/scripts .github/workflows
+            git diff --exit-code "$(jq -r .head_sha /tmp/stage.json)" HEAD -- vendor/warp src android assets licenses LICENSE COPYRIGHT desktop/h3 tools/fxa-auth packaging package.json package-lock.json release-notes.json RELEASE_NOTES.md scripts .github/scripts .github/workflows
           done
-      - name: Validate every asset, publish, then retire older downloads and retain release notes
+      - name: Validate every asset, publish and preserve all historical downloads
         run: node .github/scripts/release-tools.cjs finalize

@@ -39,4 +39,20 @@ class Updates {
     return result;
   }
 }
-module.exports={Updates,newer,assetName,selectRelease};
+async function verifyUpdateFile(file,update){
+ const {createHash,timingSafeEqual}=require('node:crypto');
+ if(!update?.available||!Number.isSafeInteger(update.size)||update.size<=0||update.size>2*1024*1024*1024||!(/^[a-f0-9]{64}$/.test(update.sha256||'')))throw Error('Verified release metadata is unavailable.');
+ const handle=await fs.promises.open(file,'r');
+ try{
+  const before=await handle.stat();
+  if(!before.isFile()||before.size!==update.size)throw Error('Package size does not match the official release.');
+  const digest=createHash('sha256');let length=0;
+  const stream=handle.createReadStream({autoClose:false,end:update.size-1});
+  for await(const chunk of stream){length+=chunk.length;digest.update(chunk);}
+  const after=await handle.stat();
+  if(length!==update.size||before.size!==after.size||before.mtimeMs!==after.mtimeMs||before.ctimeMs!==after.ctimeMs)throw Error('The package changed during verification.');
+  if(!timingSafeEqual(digest.digest(),Buffer.from(update.sha256,'hex')))throw Error('Package SHA-256 does not match the official release. Do not install it.');
+  return {verified:true,version:update.latestVersion,name:update.name};
+ }finally{await handle.close();}
+}
+module.exports={Updates,newer,assetName,selectRelease,verifyUpdateFile};

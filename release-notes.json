@@ -1,31 +1,81 @@
 {
-  "version": "2.0.7",
+  "version": "2.1.0",
   "items": [
+    {
+      "platforms": [
+        "win32",
+        "darwin",
+        "linux",
+        "android"
+      ],
+      "title": "Connection reliability and diagnostics",
+      "description": "Bounded connection checks, network-change handling, clearer health indicators and privacy-filtered diagnostic exports. A successful tunnel HTTPS check is not a leak test."
+    },
+    {
+      "platforms": [
+        "win32",
+        "darwin",
+        "linux",
+        "android"
+      ],
+      "title": "Flexible routing and connection controls",
+      "description": "Quick connection modes, app-list transfer, domain and CIDR exceptions, LAN preferences, IPv4/IPv6 preferences, local HTTP proxy and upstream proxy checks."
+    },
+    {
+      "platforms": [
+        "win32",
+        "darwin",
+        "linux",
+        "android"
+      ],
+      "title": "Locations, accounts and traffic history",
+      "description": "Favorites, recent verified locations, preferred countries, account sorting, allowance alerts and local daily traffic and transfer-rate history."
+    },
+    {
+      "platforms": [
+        "win32",
+        "darwin",
+        "linux",
+        "android"
+      ],
+      "title": "Encrypted backup and update verification",
+      "description": "Transfer selected preferences and account addresses in encrypted backups without session tokens. Verify update file integrity; Android also checks APK identity and signing certificate."
+    },
+    {
+      "platforms": [
+        "win32",
+        "darwin",
+        "linux",
+        "android"
+      ],
+      "title": "Quick settings and multilingual interface",
+      "description": "Quick settings and English, Persian and Japanese interfaces, including Persian RTL. Some native dialogs, provider errors and detailed diagnostics remain untranslated."
+    },
+    {
+      "platforms": [
+        "win32",
+        "darwin",
+        "linux"
+      ],
+      "title": "Desktop workspace and startup options",
+      "description": "Optional compact window, startup preferences, keyboard shortcuts and localized tray controls."
+    },
     {
       "platforms": [
         "android"
       ],
-      "title": "Reliable DNS for account and VPN services",
-      "description": "Improved Android recovery when a network-provided DNS resolver times out. Encrypted DNS fallback keeps HTTPS certificate validation and is only used for approved service hosts."
+      "title": "Android integration",
+      "description": "Home widget, Quick Settings tile, TV navigation and system-managed Always-on VPN and Lockdown."
     },
     {
       "platforms": [
         "win32",
         "darwin",
-        "linux"
+        "linux",
+        "android"
       ],
-      "title": "Better service-DNS error handling",
-      "description": "Temporary DNS resolution errors now participate in safe, read-only transport recovery without resubmitting verification or sign-in requests."
-    },
-    {
-      "platforms": [
-        "android",
-        "win32",
-        "darwin",
-        "linux"
-      ],
-      "title": "One default subscription source",
-      "description": "The external Free-v2ray-Configs subscription is now the only built-in subscription URL. Previous in-repository subscription URLs are migrated out while user-added links remain available."
+      "title": "Built-in WARP fallback",
+      "description": "Integrated fallback engine without a separate installation. H2 fallback carries TCP; general UDP and a dedicated desktop Kill Switch are not included."
     }
   ]
 }

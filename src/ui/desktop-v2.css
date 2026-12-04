@@ -220,9 +220,7 @@ main{width:100%;max-width:1500px;margin:0 auto;padding:26px 28px 33px;flex:1}
 #home .recent-row{display:grid;grid-template-columns:80px 60px minmax(0,1fr);gap:13px;background:var(--card-alt);padding:11px 14px;align-items:start;font-size:11px;line-height:1.5}
 #home .recent-row time{font-variant-numeric:tabular-nums;color:var(--muted)}
 #home .recent-row>span:last-child{overflow-wrap:anywhere}
-#home .recent-severity{font-size:9px;text-transform:uppercase;font-weight:830;color:var(--green)}
-#home .recent-severity.warn{color:#eab56b}
-#home .recent-severity.error{color:#ef7279}
+#home .recent-severity{font-size:9px;text-transform:uppercase;font-weight:830}
 #home .recent-empty{background:var(--card-alt);padding:16px;color:var(--muted);font-size:11px}
 #home .info-strip{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);margin:0;padding:3px 5px 0}
 #home .info-strip .text-button{margin-left:auto}
@@ -335,8 +333,7 @@ input[type=checkbox].switch:focus-visible{outline:2px solid var(--accent);outlin
 #logs .log-row:hover{background:var(--card-alt)}
 #logs .log-row:last-child{border-bottom:0}
 #logs .log-level{font-size:10px;font-weight:830}
-#logs .log-level.warn{color:#e9b05b}
-#logs .log-level.error{color:#f2767e}
+
 .app-footer{font-size:10px;color:var(--muted);padding:15px 28px;border-top:1px solid var(--line)}
 #toast{background:var(--card-alt);border:1px solid var(--accent-hairline);border-radius:13px;box-shadow:0 16px 48px rgba(0,0,0,.25)}
 @media(max-width:1400px){
@@ -447,3 +444,37 @@ body.light input[type="checkbox"].switch::after{transition:transform .18s ease!i
 #signin-panel #captcha-form .primary{width:100%}
 #signin-panel #captcha-form .subtle{display:block;margin:12px auto}
 #signin-panel #code-instructions{line-height:1.6;margin-bottom:14px}
+
+
+/* Compact is opt-in and desktop-only. Keep all functional cards and navigation. */
+body.compact-desktop .sidebar{width:156px;padding:14px 9px}
+body.compact-desktop .sidebar .brand{height:94px;min-height:94px;margin-bottom:12px}
+body.compact-desktop .sidebar .brand img{width:78px;height:78px}
+body.compact-desktop .workspace{margin-left:156px;width:calc(100% - 156px)}
+body.compact-desktop header{height:58px;padding:0 16px}
+body.compact-desktop main{padding:16px 14px}
+body.compact-desktop .page-heading{margin-bottom:15px}
+body.compact-desktop .nav-item{gap:7px;padding:9px 7px;font-size:12px}
+body.compact-desktop .nav-label{padding-left:6px;margin-bottom:8px}
+body.compact-desktop #home .overview-grid{grid-template-columns:minmax(0,1fr)}
+body.compact-desktop #home .connection-card{min-height:0}
+body.compact-desktop #home .orbital{height:190px}
+body.compact-desktop .globe-visual{height:90px}
+body.compact-desktop .destination-grid,body.compact-desktop .insights-grid{grid-template-columns:minmax(0,1fr)}
+body.compact-desktop .settings-layout{grid-template-columns:minmax(0,1fr)}
+body.compact-desktop .settings-section-nav{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+body.compact-desktop .settings-rail-title,body.compact-desktop .rail-note{display:none}
+body.compact-desktop .settings-rail-item{text-align:center;padding:8px 5px}
+body.compact-desktop .settings-sections{grid-template-columns:minmax(0,1fr)}
+body.compact-desktop .field-grid{grid-template-columns:1fr}
+body.compact-desktop .toolbar{flex-wrap:wrap}
+body.compact-desktop .toolbar .button-row{flex-wrap:wrap}
+body.compact-desktop #locations .server-list{grid-template-columns:1fr}
+body.compact-desktop .insights-grid .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.compact-desktop .insights-grid .metrics.has-total{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+html[dir=rtl] .sidebar{left:auto;right:0;border-right:0;border-left:1px solid var(--line)}
+html[dir=rtl] .workspace{margin-right:242px;margin-left:0}
+@media(max-width:1170px){html[dir=rtl] .workspace{margin-right:208px}}
+@media(max-width:760px){html[dir=rtl] .workspace{margin-right:170px}}
+html[dir=rtl] body.compact-desktop .workspace{margin-right:156px;margin-left:0}

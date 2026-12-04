@@ -41,7 +41,7 @@ app.whenReady().then(async()=>{
     }
     assert.equal(await win.webContents.executeJavaScript(`document.getElementById('protocol-name').textContent`),'-');
     assert(await win.webContents.executeJavaScript(`document.getElementById('protocol-secure').hidden`));
-    await win.webContents.executeJavaScript(`window.protocolBefore=currentState;render({...currentState,connection:'connected',protocol:'h3'})`);
+    await win.webContents.executeJavaScript(`window.protocolBefore=currentState;render({...currentState,connection:'connected',health:{state:'verified'},protocol:'h3'})`);
     assert.equal(await win.webContents.executeJavaScript(`document.getElementById('protocol-name').textContent`),'HTTP/3 over QUIC');
     assert(await win.webContents.executeJavaScript(`!document.getElementById('protocol-secure').hidden`));
     await win.webContents.executeJavaScript(`render({...currentState,protocol:'h2'})`);
@@ -84,6 +84,19 @@ app.whenReady().then(async()=>{
           assert(await win.webContents.executeJavaScript(`(()=>{const rows=[...document.querySelectorAll('.server-choice')],mode='${mode}';if(mode.startsWith('name')){const names=rows.map(e=>e.querySelector('strong').textContent);return names.every((name,i)=>i===0||(mode==='name-asc'?names[i-1].localeCompare(name)<=0:names[i-1].localeCompare(name)>=0));}const values=rows.map(e=>currentState.latencies[e.dataset.serverId]?.ms).filter(Number.isFinite);return values.every((value,i)=>i===0||(mode==='ping-asc'?values[i-1]<=value:values[i-1]>=value))&&rows.slice(values.length).every(e=>!Number.isFinite(currentState.latencies[e.dataset.serverId]?.ms));})()`));
         }
         assert(await win.webContents.executeJavaScript(`[...document.querySelectorAll('.server-row')].every(row=>row.children[1].classList.contains('server-ping')&&row.children[2].classList.contains('server-select'))`));
+        // Test actual location controls using the fixture IPC bridge.
+        await win.webContents.executeJavaScript("document.querySelector('.server-favorite').click();new Promise(r=>setTimeout(r,100))");
+        assert(await win.webContents.executeJavaScript("currentState.settings.favoriteLocations.length===1 && !!document.querySelector('.server-favorite[aria-pressed=true]')"));
+        await win.webContents.executeJavaScript("document.querySelector('[data-location-filter=favorites]').click()");
+        assert.equal(await win.webContents.executeJavaScript("document.querySelectorAll('.server-row').length"),1);
+        await win.webContents.executeJavaScript("document.querySelector('[data-location-filter=all]').click();document.getElementById('preferred-countries').click()");
+        assert(await win.webContents.executeJavaScript("document.getElementById('preferred-countries-dialog').open && document.querySelectorAll('#preferred-country-list input').length>0"));
+        await win.webContents.executeJavaScript("document.querySelector('#preferred-country-list input').checked=true;document.getElementById('save-preferred-countries').click();new Promise(r=>setTimeout(r,100))");
+        assert(await win.webContents.executeJavaScript("currentState.settings.preferredCountries.length===1 && !document.getElementById('preferred-countries-dialog').open"));
+        await win.webContents.executeJavaScript("document.getElementById('preferred-countries').click();document.querySelectorAll('#preferred-country-list input').forEach(e=>e.checked=false);document.getElementById('save-preferred-countries').click();new Promise(r=>setTimeout(r,100))");
+        assert.equal(await win.webContents.executeJavaScript("currentState.settings.preferredCountries.length"),0);
+        await win.webContents.executeJavaScript("document.querySelector('.server-favorite[aria-pressed=true]').click();new Promise(r=>setTimeout(r,100))");
+        assert.equal(await win.webContents.executeJavaScript("currentState.settings.favoriteLocations.length"),0);
         const beforeSelection=await win.webContents.executeJavaScript(`currentState.settings.serverId`);
         await win.webContents.executeJavaScript(`document.querySelector('.server-row .server-ping').click();new Promise(r=>setTimeout(r,100))`);
         assert.equal(await win.webContents.executeJavaScript(`page`),'locations');
@@ -109,6 +122,14 @@ app.whenReady().then(async()=>{
         assert(await win.webContents.executeJavaScript(`document.getElementById('excludedApps').closest('label').hidden===false&&[...document.querySelectorAll('.app-picker-row')].some(row=>row.textContent.includes(currentState.platform==='darwin'?'Safari':'custom')&&row.querySelector('input').checked)`));
         await win.webContents.executeJavaScript(`document.querySelector('#app-picker .primary').click()`);
 
+        await win.webContents.executeJavaScript("document.getElementById('settings-search').value='tunnel mtu';document.getElementById('settings-search').dispatchEvent(new Event('input'))");
+        assert(await win.webContents.executeJavaScript("!document.getElementById('settings-connection').classList.contains('settings-filtered-out') && document.getElementById('settings-appearance').classList.contains('settings-filtered-out')"));
+        await win.webContents.executeJavaScript("document.getElementById('clear-settings-search').click();document.getElementById('export-app-list').click();new Promise(r=>setTimeout(r,150))");
+        assert(await win.webContents.executeJavaScript("document.getElementById('app-list-dialog').open && document.getElementById('app-list-data').readOnly && JSON.parse(document.getElementById('app-list-data').value).apps.length===1"));
+        await win.webContents.executeJavaScript("document.getElementById('app-list-close').click();document.getElementById('import-app-list').click();new Promise(r=>setTimeout(r,150))");
+        assert(await win.webContents.executeJavaScript("document.getElementById('app-list-dialog').open && document.getElementById('app-list-apply').disabled"));
+        await win.webContents.executeJavaScript("document.getElementById('app-list-data').value=window.appListTransfer.encodeApps([currentState.platform==='darwin'?'Firefox':'firefox.exe'],currentState.platform);document.getElementById('app-list-data').dispatchEvent(new Event('input'));document.getElementById('app-list-apply').click();new Promise(r=>setTimeout(r,150))");
+        assert(await win.webContents.executeJavaScript("!document.getElementById('app-list-dialog').open && currentState.settings.excludedApps.length===2 && currentState.settings.splitMode==='include'"));
         assert(await win.webContents.executeJavaScript(`[...document.querySelectorAll('select')].every(e=>e.hidden)&&document.querySelectorAll('[role=combobox]').length===document.querySelectorAll('select').length`));
         await win.webContents.executeJavaScript(`document.getElementById('theme-trigger').click()`);
         fs.writeFileSync('test-results/settings-dropdown.png',(await win.webContents.capturePage()).toPNG());
@@ -161,6 +182,11 @@ app.whenReady().then(async()=>{
     assert(await win.webContents.executeJavaScript(`document.getElementById('selected-detail').textContent.startsWith('Recommended · Connected to ')`));
     assert.equal(await win.webContents.executeJavaScript(`document.getElementById('exit-ipv4').textContent`),'203.0.113.1');
     assert.equal(await win.webContents.executeJavaScript(`getComputedStyle(document.getElementById('verify-exit')).cursor`),'pointer');
+    await win.webContents.executeJavaScript("document.getElementById('verify-exit').click()");
+    assert(await win.webContents.executeJavaScript("document.getElementById('verify-exit').disabled"));
+    await win.webContents.executeJavaScript("new Promise(r=>setTimeout(r,250))");
+    assert.equal(await win.webContents.executeJavaScript("document.getElementById('toast').textContent"),'Tunnel HTTPS verified in 42 ms. Exit: 203.0.113.1. Not a leak test.');
+    assert(await win.webContents.executeJavaScript("!document.getElementById('verify-exit').disabled"));
     assert.equal(await win.webContents.executeJavaScript(`getComputedStyle(document.getElementById('choose-apps')).cursor`),'default');
     await win.webContents.executeJavaScript(`document.getElementById('ping-selected').click();new Promise(r=>setTimeout(r,100))`);
     assert.equal(await win.webContents.executeJavaScript(`document.getElementById('selected-latency').textContent`),'7 ms');

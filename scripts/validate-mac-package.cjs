@@ -14,3 +14,5 @@ assert.equal(machine(path.join(resources,'engine/sing-box')),target().cpu);asser
 assert(!fs.existsSync(path.join(resources,'engine/wintun.dll')));assert(fs.statSync(path.join(resources,'engine/sing-box')).mode&0o111);
 execFileSync('/usr/bin/plutil',['-lint',path.join(root,'Contents/Info.plist')],{stdio:'inherit'});
 assert(fs.readdirSync(resources).some(f=>f.endsWith('.icns')));console.log('macOS app source, icons, flags, licenses, Mach-O architecture, engine permissions and version verified.');
+
+require('./bundled-warp-resources.cjs').verifyPackagedWarp(resources,'darwin',target().arch);

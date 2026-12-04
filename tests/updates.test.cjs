@@ -32,3 +32,18 @@ test('update checks share requests, reuse their cache and send an ETag on manual
   const restarted=new Updates({version:'1.0.1',target,cacheFile,fetch:async(url,options)=>{calls.push({url,options});return new Response(null,{status:304});}});
   await restarted.check(true);assert.equal(calls.length,4,'Startup revalidates even a fresh disk cache');
 });
+
+test('downloaded package verification checks exact length and SHA-256 without executing the file',async()=>{
+ const {verifyUpdateFile}=require('../src/lib/updates.cjs'),{createHash}=require('node:crypto');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'predator-verify-test-')),file=path.join(dir,'fixture.exe');
+ try{
+  const contents=Buffer.from('fixture package, not executable');
+  fs.writeFileSync(file,contents);
+  const update={available:true,size:contents.length,sha256:createHash('sha256').update(contents).digest('hex'),latestVersion:'2.1.0',name:'fixture.exe'};
+  assert.deepEqual(await verifyUpdateFile(file,update),{verified:true,version:'2.1.0',name:'fixture.exe'});
+  await assert.rejects(verifyUpdateFile(file,{...update,size:1}),/size/);
+  await assert.rejects(verifyUpdateFile(file,{...update,sha256:'00'.repeat(32)}),/Do not install/);
+  await assert.rejects(verifyUpdateFile(file,{...update,sha256:''}),/metadata/);
+  await assert.rejects(verifyUpdateFile(file,{...update,available:false}),/metadata/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

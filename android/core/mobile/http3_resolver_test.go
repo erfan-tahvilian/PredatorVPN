@@ -76,3 +76,13 @@ func TestHTTP3DoesNotHideTimeoutBehindIPv6NoRoute(t *testing.T) {
 		t.Fatal("route failure not actionable")
 	}
 }
+
+func TestHTTP3AddressFamiliesInterleave(t *testing.T) {
+	input := []net.IPAddr{{IP: net.ParseIP("192.0.2.1")}, {IP: net.ParseIP("192.0.2.2")}, {IP: net.ParseIP("64:ff9b::c000:201")}, {IP: net.ParseIP("2001:db8::1")}}
+	got := interleaveH3Addresses(input)
+	for i, want := range []int{0, 2, 1, 3} {
+		if !got[i].IP.Equal(input[want].IP) {
+			t.Fatal("family order")
+		}
+	}
+}

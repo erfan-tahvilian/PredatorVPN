@@ -319,3 +319,31 @@ test('Guardian DNS lookup timeouts fall back to the isolated verified network se
  assert(isTransient(Object.assign(Error('net::ERR_NAME_NOT_RESOLVED'),{code:'ERR_NAME_NOT_RESOLVED'})));
  assert(!isTransient(Object.assign(Error('net::ERR_CERT_AUTHORITY_INVALID'),{code:'ERR_CERT_AUTHORITY_INVALID'})));
 });
+
+test('cancelled Windows Guardian pass stops the active read and never falls back to Chromium',async()=>{
+ const {Control,Guardian}=require('../src/lib/control.cjs');
+ const controller=new AbortController();let started,isolated=0,system=0,reads=0;
+ const entered=new Promise(r=>started=r);
+ const transport=createAccountTransport({
+  createSession:()=>({setProxy:async()=>{},fetch:async()=>{isolated++;throw Error('unexpected isolated read')}}),
+  systemFetch:async()=>{system++;throw Error('unexpected fallback')},
+  guardianDirectFetch:(_url,{signal})=>new Promise((resolve,reject)=>{reads++;started();signal.addEventListener('abort',()=>reject(signal.reason),{once:true});})
+ });
+ const guardian=new Guardian(new Control({transport}),{token:async()=> 'fixture-token'});
+ const pending=guardian.pass(true,controller.signal);await entered;
+ controller.abort();
+ await assert.rejects(pending,e=>e.name==='AbortError');
+ assert.equal(reads,1);assert.equal(isolated,0);assert.equal(system,0);
+});
+test('user cancellation after Chromium begins prevents fallback even if the network error is transient',async()=>{
+ const controller=new AbortController();let fallback=0;
+ const transport=createAccountTransport({createSession:()=>({setProxy:async()=>{},fetch:async()=>{controller.abort();throw Error('net::ERR_CONNECTION_RESET')}}),systemFetch:async()=>{fallback++;return new Response('{}')}});
+ await assert.rejects(transport('https://vpn.mozilla.org/api/v1/fpn/token',{method:'GET',signal:controller.signal,cancelSignal:controller.signal}),e=>e.name==='AbortError');
+ assert.equal(fallback,0);
+});
+test('a late authentication result cannot start a Guardian request after cancel',async()=>{
+ const {Guardian}=require('../src/lib/control.cjs');const controller=new AbortController();let finish,requests=0;
+ const g=new Guardian({json:async()=>{requests++;throw Error('unexpected request')}},{token:()=>new Promise(r=>finish=r)});
+ const pending=g.pass(true,controller.signal);controller.abort();
+ await assert.rejects(pending,e=>e.name==='AbortError');finish('fixture-token');await Promise.resolve();assert.equal(requests,0);
+});

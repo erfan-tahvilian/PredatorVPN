@@ -36,7 +36,7 @@ final class AppPicker {
             TextView packageName=new TextView(context);packageName.setText(app.packageName);packageName.setTextSize(11);packageName.setAlpha(.6f);text.addView(packageName);
             row.addView(text,new LinearLayout.LayoutParams(0,-2,1));
             CheckBox check=new CheckBox(context);check.setChecked(selected.contains(app.packageName));check.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,117,24)));check.setClickable(false);check.setFocusable(false);check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);row.addView(check);
-            row.setContentDescription(app.name+(check.isChecked()==onlySelected?", uses VPN":", uses regular connection"));
+            row.setContentDescription(FoxApp.message(context,check.isChecked()==onlySelected?"{app}, uses VPN":"{app}, uses regular connection","app",app.name));
             row.setOnClickListener(view->{if(!selected.remove(app.packageName))selected.add(app.packageName);notifyDataSetChanged();changed.accept(new ArrayList<>(selected));});
             return row;
         }
@@ -58,27 +58,28 @@ final class AppPicker {
     private int dp(int value){return Math.round(value*context.getResources().getDisplayMetrics().density);}
     void show(){
         LinearLayout content=new LinearLayout(context);content.setOrientation(LinearLayout.VERTICAL);
-        EditText search=new EditText(context);search.setSingleLine(true);search.setHint("Search apps");search.setInputType(android.text.InputType.TYPE_CLASS_TEXT);search.setPadding(dp(20),dp(12),dp(20),dp(12));search.setEnabled(false);content.addView(search);
+        EditText search=new EditText(context);search.setSingleLine(true);search.setHint(FoxApp.message(context,"Search apps"));search.setInputType(android.text.InputType.TYPE_CLASS_TEXT);search.setPadding(dp(20),dp(12),dp(20),dp(12));search.setEnabled(false);content.addView(search);
         ProgressBar progress=new ProgressBar(context);content.addView(progress,new LinearLayout.LayoutParams(dp(32),dp(32)));
         ListView list=new ListView(context);list.setDivider(null);list.setVerticalScrollBarEnabled(false);list.setAdapter(adapter);content.addView(list,new LinearLayout.LayoutParams(-1,dp(360)));
-        TextView empty=new TextView(context);empty.setText("Loading apps…");empty.setPadding(dp(20),dp(20),dp(20),dp(20));content.addView(empty);list.setEmptyView(empty);
+        TextView empty=new TextView(context);empty.setText(FoxApp.message(context,"Loading apps…"));empty.setPadding(dp(20),dp(20),dp(20),dp(20));content.addView(empty);list.setEmptyView(empty);
         search.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){String query=s.toString().trim().toLowerCase(Locale.ROOT);filtered.clear();for(App app:apps)if(app.name.toLowerCase(Locale.ROOT).contains(query)||app.packageName.toLowerCase(Locale.ROOT).contains(query))filtered.add(app);adapter.notifyDataSetChanged();}
             public void afterTextChanged(android.text.Editable s){}
         });
-        AlertDialog dialog=new AlertDialog.Builder(context).setTitle(onlySelected?"Apps using VPN":"Exclude apps").setView(content).setPositiveButton("Done",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(context).setTitle(FoxApp.message(context,onlySelected?"Apps using VPN":"Exclude apps")).setView(content).setPositiveButton(FoxApp.message(context,"Done"),null).create();
         dialog.setOnShowListener(ignored->{dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.rgb(255,117,24));});
         dialog.show();
+        if(dialog.getWindow()!=null){int direction="fa".equals(FoxApp.language(((FoxApp)context.getApplicationContext()).state))?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR;dialog.getWindow().getDecorView().setLayoutDirection(direction);}
         new Thread(()->{
             try{
                 List<App> loaded=loadApps();
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
                     if(!dialog.isShowing())return;
-                    apps.addAll(loaded);filtered.addAll(loaded);empty.setText("No apps found");progress.setVisibility(View.GONE);search.setEnabled(true);adapter.notifyDataSetChanged();
+                    apps.addAll(loaded);filtered.addAll(loaded);empty.setText(FoxApp.message(context,"No apps found"));progress.setVisibility(View.GONE);search.setEnabled(true);adapter.notifyDataSetChanged();
                 });
             }catch(RuntimeException error){
-                new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{if(dialog.isShowing()){progress.setVisibility(View.GONE);empty.setText("Apps could not be loaded. Close this window and try again.");}});
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{if(dialog.isShowing()){progress.setVisibility(View.GONE);empty.setText(FoxApp.message(context,"Apps could not be loaded. Close this window and try again."));}});
             }
         },"FoxVPN-app-catalog").start();
     }

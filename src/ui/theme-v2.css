@@ -78,3 +78,20 @@ body #home .power-button.connected::after{color:#092d1c!important}
 body #home .power-button.connected:hover:not(:disabled){
   box-shadow:0 0 0 10px rgba(34,170,100,.18),0 0 58px rgba(34,187,113,.39),inset 0 2px 4px rgba(255,255,255,.24)!important;
 }
+
+/* Semantic status colors shared by overview and full activity log. */
+body{--log-info:var(--green);--log-warn:#e9b05b;--log-error:#f2767e}
+body.light{--log-info:#176a43;--log-warn:#85550c;--log-error:#b43638}
+body #home .recent-severity,body #logs .log-level{color:var(--log-info)}
+body #home .recent-severity.warn,body #logs .log-level.warn{color:var(--log-warn)}
+body #home .recent-severity.error,body #logs .log-level.error{color:var(--log-error)}
+body #home #mode-label{color:var(--text);background:var(--accent-surface);border:1px solid var(--accent-hairline);font-size:10px;font-weight:750;letter-spacing:.7px;line-height:1.3}
+body #home #mode-label:not(:disabled):hover{background:var(--orange-soft);border-color:var(--accent)}
+body #home #mode-label:disabled{opacity:1;color:var(--text)}
+/* Period selection only highlights the selected control, not the history card. */
+body #home #usage-history,body #home #usage-history:focus-within{border-color:var(--line)}
+/* Connected green is independent of the selected accent. */
+body #home .orbital[data-connection="connected"] .orbit{border-color:rgba(56,203,128,.34)!important}
+body #home .orbital[data-connection="connected"] .orbit-2{border-color:rgba(56,203,128,.43)!important}
+body #home .orbital[data-connection="connected"] .orbit-3{border-color:rgba(56,203,128,.53)!important}
+body #home .orbital[data-connection="connected"] .orbit-point{background:#38cb80!important;box-shadow:0 0 15px rgba(34,187,113,.42)!important}

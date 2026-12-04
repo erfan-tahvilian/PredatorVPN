@@ -186,12 +186,27 @@ public class AndroidIntegrationTest {
                 assertEquals("Do not alter DNS settings",new JSONObject(rawConfig).getJSONObject("dns").toString(),actualConfig.getJSONObject("dns").toString());
                 Libbox.checkConfig(actualConfig.toString());
                 JSONObject allowlistSource=new JSONObject(rawConfig);
+                allowlistSource.getJSONArray("inbounds").getJSONObject(0).remove("include_package");
                 allowlistSource.getJSONArray("inbounds").getJSONObject(0).put("exclude_package",new org.json.JSONArray().put("com.android.chrome"));
                 JSONObject allowlist=new JSONObject(FoxVpnService.nativeConfig(allowlistSource.toString(),"include"));
                 JSONObject tun=allowlist.getJSONArray("inbounds").getJSONObject(0);
                 assertFalse("Allow and deny lists must not be combined",tun.has("exclude_package"));
                 assertEquals("com.android.chrome",tun.getJSONArray("include_package").getString(0));
                 Libbox.checkConfig(allowlist.toString());
+                JSONObject currentSource=new JSONObject(rawConfig);
+                JSONObject currentTun=currentSource.getJSONArray("inbounds").getJSONObject(0);
+                currentTun.put("include_package",new org.json.JSONArray().put("com.android.chrome"));
+                currentTun.put("exclude_package",new org.json.JSONArray().put("com.android.settings"));
+                JSONObject currentConfig=new JSONObject(FoxVpnService.nativeConfig(currentSource.toString(),"include"));
+                JSONObject currentFilter=currentConfig.getJSONArray("inbounds").getJSONObject(0);
+                assertFalse(currentFilter.has("exclude_package"));
+                assertEquals("com.android.chrome",currentFilter.getJSONArray("include_package").getString(0));
+                Libbox.checkConfig(currentConfig.toString());
+                JSONObject excludedConfig=new JSONObject(FoxVpnService.nativeConfig(currentSource.toString(),"exclude"));
+                JSONObject excludedFilter=excludedConfig.getJSONArray("inbounds").getJSONObject(0);
+                assertFalse(excludedFilter.has("include_package"));
+                assertEquals("com.android.settings",excludedFilter.getJSONArray("exclude_package").getString(0));
+                Libbox.checkConfig(excludedConfig.toString());
             }
         }finally{app.backend.call("settings","["+original+"]");}
         Intent permission=VpnService.prepare(context);
