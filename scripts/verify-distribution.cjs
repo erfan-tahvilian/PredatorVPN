@@ -33,8 +33,11 @@ function linuxPackageExpected(snapshot,final,format){
     assert(Object.hasOwn(final,name),'FPM omitted '+name);
     assert.deepEqual(final[name],value,'FPM changed '+name);
   }
-  assert(!allowed.some(name=>Object.hasOwn(snapshot,name)),'Unexpected format metadata in pre-FPM snapshot');
-  const regular=name=>assert(final[name]&&typeof final[name].sha256==='string'&&typeof final[name].executable==='boolean','Missing or nonregular FPM metadata: '+name);
+  // PublishManager can write app-update.yml before afterPack. It is
+  // part of the AppImage payload, and must remain byte-identical in FPM.
+  // package-type and AppArmor remain FPM-only.
+  assert(!Object.hasOwn(snapshot,allowed[0])&&!Object.hasOwn(snapshot,allowed[2]),'Unexpected FPM-only metadata in pre-FPM snapshot');
+  const regular=name=>assert(final[name]&&/^[a-f0-9]{64}$/.test(final[name].sha256||'')&&final[name].executable===false&&!Object.hasOwn(final[name],'link'),'Missing or nonregular FPM metadata: '+name);
   regular(allowed[0]);required[allowed[0]]=final[allowed[0]];
   if(Object.hasOwn(final,allowed[1])||Object.hasOwn(final,allowed[2])){
     regular(allowed[1]);regular(allowed[2]);

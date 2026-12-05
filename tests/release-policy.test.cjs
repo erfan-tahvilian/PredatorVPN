@@ -135,6 +135,11 @@ test('Linux distribution verifier accepts only bound FPM metadata and per-format
  const final={...snapshot,'resources/apparmor-profile':file('profile'),'resources/app-update.yml':file('metadata'),'resources/package-type':file('rpm')};
  const deb=linuxPackageExpected(snapshot,final,'deb'),rpm=linuxPackageExpected(snapshot,final,'rpm');
  assert.deepEqual(deb['resources/package-type'],file('deb'));
+ const existing={...snapshot,'resources/app-update.yml':file('metadata')};
+ assert.deepEqual(linuxPackageExpected(existing,final,'deb'),deb);
+ assert.throws(()=>linuxPackageExpected(existing,{...final,'resources/app-update.yml':file('changed metadata')},'deb'),/FPM changed/);
+ assert.throws(()=>linuxPackageExpected({...existing,'resources/package-type':file('rpm')},final,'rpm'),/FPM-only/);
+ assert.throws(()=>linuxPackageExpected(snapshot,{...final,'resources/apparmor-profile':{link:'/tmp/profile'}},'rpm'),/nonregular/);
  assert.equal(verifyContents(final,rpm),5);
  assert.throws(()=>verifyContents(final,deb),/changed/);
  assert.throws(()=>linuxPackageExpected(snapshot,{...final,'resources/unexpected':file('bad')},'deb'),/Unexpected FPM entry/);
